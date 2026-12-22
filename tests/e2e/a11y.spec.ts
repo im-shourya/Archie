@@ -9,6 +9,15 @@ import { expect, test, type Page, type Route } from "@playwright/test";
 const TAGS = ["wcag2a", "wcag2aa", "wcag21a", "wcag21aa", "wcag22aa"];
 
 async function audit(page: Page) {
+  // Audit the settled page, not an entrance mid-fade. Endless and scroll-driven animations never finish.
+  await page.evaluate(() =>
+    Promise.allSettled(
+      document
+        .getAnimations()
+        .filter((a) => a.timeline === document.timeline && a.effect?.getTiming().iterations !== Infinity)
+        .map((a) => a.finished),
+    ).then(() => undefined),
+  );
   const results = await new AxeBuilder({ page })
     .withTags(TAGS)
     // React Flow's off-screen aria-live helper and its hidden connection handles are library
@@ -55,13 +64,13 @@ function respond(route: Route, body: Record<string, unknown>) {
 
 for (const scheme of ["light", "dark"] as const) {
   test.describe(`${scheme} mode`, () => {
-    test.use({ colorScheme: scheme });
+    test.beforeEach(({ page }) =>
+      page.addInitScript((theme) => localStorage.setItem("archie.theme", theme), scheme),
+    );
 
     test("Home", async ({ page }) => {
       await page.goto("/");
       await expect(page.getByRole("heading", { level: 1 })).toBeVisible();
-      // Audit the settled page, not the hero's entrance animation mid-fade.
-      await page.evaluate(() => Promise.all(document.getAnimations().map((a) => a.finished)));
       await audit(page);
     });
 

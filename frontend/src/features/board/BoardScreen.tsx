@@ -25,7 +25,6 @@ import { BottomSheet, type Snap } from "./BottomSheet";
 import { AddMenu } from "./AddMenu";
 import { OverflowMenu } from "./OverflowMenu";
 import { disconnect } from "./TrafficEdge";
-import { ChatPanel } from "../chat/ChatPanel";
 import { EventLog } from "./EventLog";
 import { useCompactLayout } from "./useCompactLayout";
 import { useFit } from "./useFit";
@@ -39,6 +38,7 @@ import { EXPORT_KINDS, EXPORT_LABEL, useExport } from "../export/useExport";
 const ReviewPanel = dynamic(() => import("../review/ReviewPanel").then((m) => m.ReviewPanel), {
   ssr: false,
 });
+const ChatPanel = dynamic(() => import("../chat/ChatPanel").then((m) => m.ChatPanel), { ssr: false });
 // Interview UI loads only on interview boards (NFR-015).
 const InterviewPanel = dynamic(
   () => import("../interview/InterviewPanel").then((m) => m.InterviewPanel),

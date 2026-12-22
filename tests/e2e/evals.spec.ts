@@ -41,7 +41,7 @@ test("is linked from the home page footer", async ({ page }) => {
 
 for (const scheme of ["light", "dark"] as const) {
   test(`axe: 0 serious/critical in ${scheme} mode`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: scheme });
+    await page.addInitScript((theme) => localStorage.setItem("archie.theme", theme), scheme);
     await page.goto("/evals");
     await expect(page.getByRole("heading", { name: "Evals", level: 1 })).toBeVisible();
     const results = await new AxeBuilder({ page })

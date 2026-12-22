@@ -1,78 +1,247 @@
+/* Problems as paper exam sheets. Only the --collage-* declarations hold raw colours. */
+.main {
+  --collage-paper: #fffefb;
+  --collage-ink: #14182b;
+  --collage-easy: #afdab4;
+  --collage-medium: #f7df8e;
+  --collage-hard: #b9c5f6;
+  --collage-blend: multiply;
+  --collage-drop: drop-shadow(0 1px 1px rgb(40 30 20 / 0.14))
+    drop-shadow(0 8px 14px rgb(40 30 20 / 0.11));
+  --collage-lift: drop-shadow(0 2px 2px rgb(40 30 20 / 0.12))
+    drop-shadow(0 18px 22px rgb(40 30 20 / 0.18));
+
+  flex: 1;
+  width: 100%;
+  max-width: 1080px;
+  margin-inline: auto;
+  padding: clamp(48px, 7vw, 88px) 20px clamp(64px, 10vw, 120px);
+}
+
+:global(:root[data-theme="dark"]) .main {
+  --collage-paper: #1c2650;
+  --collage-easy: #9ac9a2;
+  --collage-medium: #dfc778;
+  --collage-hard: #a7b6ef;
+  --collage-blend: soft-light;
+  --collage-drop: drop-shadow(0 1px 1px rgb(2 5 20 / 0.5)) drop-shadow(0 8px 14px rgb(2 5 20 / 0.4));
+  --collage-lift: drop-shadow(0 2px 2px rgb(2 5 20 / 0.5))
+    drop-shadow(0 18px 22px rgb(2 5 20 / 0.6));
+}
+
+.heading {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(36px, 4.8vw, 56px);
+  font-variation-settings: var(--serif-opsz);
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  text-align: center;
+  text-wrap: balance;
+}
+
+.heading span {
+  white-space: nowrap;
+}
+
+.lede {
+  max-width: 56ch;
+  margin: 16px auto 0;
+  font-size: 17px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  text-align: center;
+  text-wrap: balance;
+}
+
 .grid {
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 12px;
-  margin: 32px 0 0;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 40px 32px;
+  margin: clamp(40px, 6vw, 64px) 0 0;
   padding: 0;
   list-style: none;
 }
 
+/* The link is the sheet plus the strip above it where the index tab sticks out. */
 .card {
-  display: grid;
-  align-content: start;
-  gap: 8px;
-  min-height: 160px;
+  position: relative;
+  isolation: isolate;
+  display: flex;
+  flex-direction: column;
   height: 100%;
-  padding: 18px;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-md);
-  background: var(--color-surface);
+  padding: 58px 26px 22px;
   color: var(--color-text-primary);
   text-decoration: none;
+  filter: var(--collage-drop);
+  transition:
+    transform 200ms ease-out,
+    filter 200ms ease-out;
+}
+
+/* Paper with a torn top edge. */
+.card::before {
+  content: "";
+  position: absolute;
+  inset: 26px 0 0;
+  z-index: -1;
+  background: var(--collage-paper) url("/home/paper-grain.webp");
+  background-blend-mode: var(--collage-blend);
+  clip-path: polygon(
+    0 6px,
+    4% 3px,
+    9% 7px,
+    15% 2px,
+    21% 4px,
+    27% 0,
+    33% 6px,
+    40% 3px,
+    46% 7px,
+    52% 1px,
+    59% 4px,
+    65% 0,
+    71% 6px,
+    78% 2px,
+    84% 7px,
+    90% 1px,
+    95% 5px,
+    100% 2px,
+    100% 100%,
+    0 100%
+  );
+}
+
+.grid li:nth-child(even) .card::before {
+  transform: scaleX(-1);
+}
+
+/* Index tab, tucked behind the torn edge. It steps across the sheet with the difficulty. */
+.tab {
+  position: absolute;
+  top: 0;
+  left: 18px;
+  z-index: -2;
+  width: 96px;
+  height: 40px;
+  padding-top: 6px;
+  border-radius: 8px 8px 0 0;
+  background: var(--collage-easy) url("/home/paper-grain.webp");
+  background-blend-mode: multiply;
+  color: var(--collage-ink);
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 18px;
+  letter-spacing: 0.1em;
+  text-align: center;
+  text-transform: uppercase;
+}
+
+.tab[data-difficulty="medium"] {
+  left: calc(50% - 48px);
+  background-color: var(--collage-medium);
+}
+
+.tab[data-difficulty="hard"] {
+  left: calc(100% - 114px);
+  background-color: var(--collage-hard);
 }
 
 .card:hover {
-  border-color: var(--color-primary);
+  filter: var(--collage-lift);
+  transform: translateY(-6px);
 }
 
 .card:focus-visible {
   outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
-}
-
-.difficulty {
-  font-size: 12px;
-  font-weight: 600;
-  color: var(--color-text-secondary);
+  outline-offset: 4px;
+  filter: var(--collage-lift);
+  transform: translateY(-6px);
 }
 
 .title {
-  font-size: 16px;
-  font-weight: 600;
+  font-family: var(--font-serif);
+  font-size: 27px;
+  font-variation-settings: var(--serif-opsz);
+  line-height: 1.2;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
 }
 
 .reqs {
-  display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 6px 12px;
-  margin: 4px 0 0;
+  margin: auto 0 0;
+  padding-top: 20px;
 }
 
 .reqs div {
-  display: grid;
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 12px;
+  padding: 7px 0;
+  border-top: 1px solid var(--color-border-default);
+}
+
+.reqs div:first-child {
+  border-top: 3px double var(--color-border-strong);
+}
+
+.reqs div:last-child {
+  border-bottom: 1px solid var(--color-border-strong);
 }
 
 .reqs dt {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--color-text-secondary);
 }
 
 .reqs dd {
   margin: 0;
   font:
-    500 14px/1.4 var(--font-mono),
-    monospace;
-  font-variant-numeric: tabular-nums;
+    500 14px/1.4 "Schibsted Grotesk", "Source Serif 4", var(--font-sans);
+}
+
+@media (min-width: 1024px) {
+  .grid li:nth-child(1) {
+    --tilt: -0.9deg;
+  }
+  .grid li:nth-child(2) {
+    --tilt: 0.6deg;
+  }
+  .grid li:nth-child(3) {
+    --tilt: -0.4deg;
+  }
+  .grid li:nth-child(4) {
+    --tilt: 0.7deg;
+  }
+  .grid li:nth-child(5) {
+    --tilt: -0.7deg;
+  }
+  .grid li:nth-child(6) {
+    --tilt: 0.9deg;
+  }
+
+  .card:not(:hover, :focus-visible) {
+    transform: rotate(var(--tilt));
+  }
 }
 
 @media (max-width: 1023px) {
   .grid {
-    grid-template-columns: repeat(2, 1fr);
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 32px 24px;
   }
 }
 
 @media (max-width: 639px) {
   .grid {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
+    gap: 24px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
   }
 }

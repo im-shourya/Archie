@@ -1,6 +1,6 @@
 import Link from "next/link";
 import { Fragment, type ReactNode } from "react";
-import { SiteFooter } from "@/components/site/SiteFooter";
+import { SiteFooter } from "@/components/site/footer/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import { slug, type Block, type Inline } from "@/lib/markdown";
 import type { LegalDoc } from "./docs";

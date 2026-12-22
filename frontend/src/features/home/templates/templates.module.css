@@ -1,0 +1,346 @@
+/*
+ * Only the --collage-* declarations hold raw colours. Every distance scales off --w, the raised
+ * card's width, so the hand keeps its shape at any size.
+ */
+.section {
+  --collage-paper: #fffefb;
+  --collage-ink: #14182b;
+  --collage-line: #14182b;
+  --collage-shade: rgb(26 41 77 / 0.16);
+  --collage-rim: rgb(255 255 255 / 0.55);
+  --collage-drop: 0 1px 2px rgb(26 41 77 / 0.12), 0 10px 18px -4px rgb(26 41 77 / 0.16),
+    0 28px 44px -12px rgb(26 41 77 / 0.2);
+  --face-1: url("/home/templates/sky-light.webp");
+  --face-2: url("/home/templates/butter-light.webp");
+  --face-3: url("/home/templates/green-light.webp");
+  --face-4: url("/home/templates/page-light.webp");
+
+  width: 100%;
+  max-width: 1180px;
+  margin: clamp(96px, 14vw, 168px) auto 0;
+  padding-inline: 20px;
+  scroll-margin-top: 108px;
+}
+
+:root[data-theme="dark"] .section {
+  --collage-paper: #cdd5ee;
+  --collage-ink: #0e1530;
+  --collage-line: #e3e8f8;
+  --collage-shade: rgb(2 5 20 / 0.4);
+  --collage-rim: rgb(227 232 248 / 0.16);
+  --collage-drop: 0 1px 2px rgb(2 5 20 / 0.4), 0 10px 18px -4px rgb(2 5 20 / 0.4),
+    0 28px 44px -12px rgb(2 5 20 / 0.55);
+  --face-1: url("/home/templates/sky-dark.webp");
+  --face-2: url("/home/templates/butter-dark.webp");
+  --face-3: url("/home/templates/green-dark.webp");
+  --face-4: url("/home/templates/page-dark.webp");
+}
+
+.heading {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: clamp(36px, 4.4vw, 46px);
+  font-weight: 400;
+  line-height: 56px;
+  letter-spacing: -1.38px;
+  text-align: center;
+  text-wrap: balance;
+}
+
+/* Touch and narrow screens: nothing to hover, so every card shows its words in a swipeable row. */
+.gallery {
+  margin-top: 40px;
+}
+
+.stage {
+  display: flex;
+  justify-content: safe center;
+  gap: 20px;
+  margin: 0 -20px;
+  padding: 6px 20px 24px;
+  overflow-x: auto;
+  scroll-snap-type: x mandatory;
+  scroll-padding-inline: 20px;
+  list-style: none;
+}
+
+.card {
+  flex: 0 0 min(74%, 260px);
+  scroll-snap-align: start;
+}
+
+.link {
+  display: block;
+  color: inherit;
+  text-align: center;
+  text-decoration: none;
+  -webkit-tap-highlight-color: transparent;
+}
+
+.link:focus-visible {
+  outline: none;
+}
+
+.sheet {
+  display: block;
+  aspect-ratio: 5 / 7;
+  border-radius: 16px;
+  background: var(--face) center / cover;
+  box-shadow: inset 0 0 0 1px var(--collage-rim), var(--collage-drop);
+}
+
+.link:focus-visible .sheet {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 3px;
+}
+
+.card:nth-child(1) { --face: var(--face-1); }
+.card:nth-child(2) { --face: var(--face-2); }
+.card:nth-child(3) { --face: var(--face-3); }
+.card:nth-child(4) { --face: var(--face-4); }
+
+/* The drawing */
+.drawing {
+  display: block;
+  width: 100%;
+  height: 100%;
+  font: 500 13px/1 var(--font-sans);
+  color: var(--collage-ink);
+  user-select: none;
+}
+
+.drawing text {
+  fill: currentColor;
+}
+
+.edges,
+.plus {
+  fill: none;
+  stroke: var(--collage-line);
+  stroke-width: 1.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.node {
+  fill: var(--collage-paper);
+  stroke: var(--collage-ink);
+  stroke-width: 1.2;
+  stroke-linejoin: round;
+}
+
+.nodeShade {
+  fill: var(--collage-shade);
+}
+
+.plus {
+  stroke-width: 2;
+}
+
+/* The butter and white sheets stay light enough at night for dark ink. */
+.card:nth-child(2),
+.card:nth-child(4) {
+  --collage-line: var(--collage-ink);
+}
+
+/* The words */
+.name {
+  margin: 20px 0 0;
+  font-family: var(--font-serif);
+  font-size: 26px;
+  font-weight: 400;
+  line-height: 1.15;
+  letter-spacing: -0.03em;
+  text-wrap: balance;
+}
+
+.about p {
+  margin: 8px auto 0;
+  max-width: 32ch;
+  font-size: 16px;
+  line-height: 1.5;
+  color: var(--color-text-secondary);
+  text-wrap: pretty;
+}
+
+.action {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  min-height: 44px;
+  margin-top: 8px;
+  font-weight: 600;
+}
+
+.hint {
+  display: none;
+}
+
+/*
+ * A mouse and room for the words: the hand. Each link is a still slot and only what is inside it
+ * moves. No card makes a stacking context, so the raised sheet goes above the hand while every slot
+ * keeps its turn underneath, and sliding along the bottom of the hand still reaches each card.
+ */
+@media (hover: hover) and (min-width: 1024px) {
+  .gallery {
+    --w: clamp(280px, 24vw, 320px);
+    --hovered: 0;
+    --push: 0;
+
+    position: relative;
+  }
+
+  .stage {
+    display: block;
+    position: relative;
+    isolation: isolate;
+    height: calc(var(--w) * 1.8);
+    margin: 0;
+    padding: 0;
+    overflow: visible;
+    container-type: inline-size;
+  }
+
+  .card {
+    /* The place in the hand, from -1.5 to 1.5. */
+    --hand: calc(var(--i) - 1.5);
+    --spread: min(var(--w) * 0.58, (100cqw - var(--w)) / 3);
+    --x: calc(var(--hand) * var(--spread));
+    --bottom: calc(var(--w) * (0.14 - var(--hand) * var(--hand) * 0.04));
+    /* How far below the top of the stage this slot starts. */
+    --top: calc(var(--w) * 1.8 - var(--bottom) - var(--w) * 1.204);
+
+    position: absolute;
+    bottom: var(--bottom);
+    left: calc(50% + var(--x) - var(--w) * 0.43);
+    width: calc(var(--w) * 0.86);
+    height: calc(var(--w) * 1.204);
+  }
+
+  .link {
+    position: absolute;
+    inset: 0;
+  }
+
+  /* The sheet and the words are laid out where the raised card goes; at rest the sheet is moved
+     down into its slot. */
+  .sheet,
+  .words {
+    position: absolute;
+    top: calc(var(--top) * -1);
+    left: calc(var(--w) * -0.07 - var(--x));
+    width: var(--w);
+    height: calc(var(--w) * 1.4);
+  }
+
+  .sheet {
+    border-radius: calc(var(--w) * 0.055);
+    /* Until raised, only the still slot takes the pointer, so tilted corners cannot flicker. */
+    pointer-events: none;
+    transform: translate(
+        calc(var(--x) + clamp(-1, var(--i) - var(--hovered), 1) * var(--push) * var(--w) * 0.08),
+        calc(var(--top) - var(--w) * 0.098)
+      )
+      rotate(calc(var(--hand) * 6deg)) scale(0.86);
+    transition: transform 480ms var(--ease-emphasized);
+  }
+
+  /* Which card is up: the one under the pointer, else the one with keyboard focus. */
+  .stage:has(.card:nth-child(1) .link:focus-visible) { --hovered: 0; --push: 1; }
+  .stage:has(.card:nth-child(2) .link:focus-visible) { --hovered: 1; --push: 1; }
+  .stage:has(.card:nth-child(3) .link:focus-visible) { --hovered: 2; --push: 1; }
+  .stage:has(.card:nth-child(4) .link:focus-visible) { --hovered: 3; --push: 1; }
+  .stage:has(.card:nth-child(1) .link:hover) { --hovered: 0; --push: 1; }
+  .stage:has(.card:nth-child(2) .link:hover) { --hovered: 1; --push: 1; }
+  .stage:has(.card:nth-child(3) .link:hover) { --hovered: 2; --push: 1; }
+  .stage:has(.card:nth-child(4) .link:hover) { --hovered: 3; --push: 1; }
+
+  .link:hover .sheet,
+  .stage:not(:has(.link:hover)) .link:focus-visible .sheet {
+    z-index: 100;
+    pointer-events: auto;
+    transform: translate(0, 0) rotate(0deg) scale(1);
+  }
+
+  /* Joins an outer slot to its raised sheet, over the neighbours' upper part only, so the pointer
+     can climb across. The bottom of the hand stays free for moving to another card. */
+  .link:hover::before {
+    content: "";
+    position: absolute;
+    z-index: 99;
+    top: 0;
+    right: min(0px, var(--x) - var(--w) * 0.07);
+    bottom: calc(var(--top) - var(--w) * 0.196);
+    left: min(0px, var(--w) * -0.07 - var(--x));
+  }
+
+  .words {
+    z-index: 101;
+    visibility: hidden;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .link:hover .words,
+  .stage:not(:has(.link:hover)) .link:focus-visible .words {
+    visibility: visible;
+    opacity: 1;
+    transition: opacity 240ms var(--ease-out) 160ms;
+  }
+
+  /* The words sit beside the top of the raised card, above where the hand reaches. */
+  .name,
+  .about {
+    position: absolute;
+    top: 0;
+    width: 300px;
+    margin: 0;
+  }
+
+  .name {
+    right: 100%;
+    padding-right: 24px;
+    font-size: 30px;
+    text-align: end;
+  }
+
+  .about {
+    left: 100%;
+    padding-left: 24px;
+    text-align: start;
+  }
+
+  .about p {
+    margin: 0;
+  }
+
+  /* Reaches back to the card's edge, so the pointer can cross over without dropping it. */
+  .action {
+    margin: 0 0 0 -24px;
+    padding-left: 24px;
+    pointer-events: auto;
+  }
+
+  .hint {
+    display: block;
+    position: absolute;
+    top: calc(var(--w) * 0.14);
+    width: 100%;
+    margin: 0;
+    font-size: 15px;
+    text-align: center;
+    color: var(--color-text-muted);
+    pointer-events: none;
+  }
+
+  .gallery:has(.link:hover, .link:focus-visible) .hint {
+    visibility: hidden;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .sheet,
+  .words {
+    transition: none !important;
+  }
+}

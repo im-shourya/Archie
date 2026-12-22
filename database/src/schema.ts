@@ -68,5 +68,7 @@ export interface BoardSummary {
   id: string;
   name: string;
   nodeCount: number;
+  /** For the drawing on the home page card. */
+  graph: Board["graph"];
   updatedAt: number;
 }

@@ -6,6 +6,11 @@
   color: var(--color-text-primary);
 }
 
+.frame {
+  position: relative;
+  flex: 1;
+}
+
 .main {
   max-width: 1040px;
   margin: 0 auto;
@@ -13,17 +18,29 @@
   padding: clamp(40px, 7vw, 72px) 16px 96px;
 }
 
+.intro {
+  text-align: center;
+}
+
+.title,
+.section h2 {
+  /* anchors land below the sticky nav */
+  scroll-margin-top: 112px;
+  font-family: var(--font-serif);
+  font-variation-settings: var(--serif-opsz);
+  font-weight: 400;
+}
+
 .title {
   margin: 0 0 12px;
-  font-size: clamp(36px, 5.5vw, 64px);
-  font-weight: 600;
+  font-size: clamp(44px, 6vw, 68px);
   line-height: 1.06;
-  letter-spacing: -0.04em;
+  letter-spacing: -0.03em;
 }
 
 .lead {
   max-width: 68ch;
-  margin: 0;
+  margin: 0 auto;
   line-height: 1.55;
   color: var(--color-text-secondary);
 }
@@ -32,51 +49,127 @@
   color: var(--color-primary);
 }
 
-.tiles {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(210px, 1fr));
-  gap: 12px;
-  margin: 28px 0 0;
+/* headline cards reuse the home page's torn-paper numbers (features/home/numbers) */
+.main .tiles {
+  --collage-text: #1d1d1f;
+  margin: 48px 0 0;
   padding: 0;
   list-style: none;
+  text-align: center;
 }
 
-.tile {
-  display: grid;
-  gap: 4px;
-  padding: 16px;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-md);
-}
-
-.tileLabel {
-  font-size: 13px;
-  color: var(--color-text-secondary);
-}
-
-.tileValue {
-  font-family: var(--font-mono), monospace;
-  font-size: 28px;
-  font-variant-numeric: tabular-nums;
+:global(:root[data-theme="dark"]) .main .tiles {
+  --collage-text: #f6f3ee;
 }
 
 .section {
-  margin-top: 40px;
+  margin-top: 88px;
 }
 
 .section h2 {
-  margin: 0 0 12px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-text-primary);
+  margin: 0 0 20px;
+  font-size: 34px;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
 }
 
+/* By category: paper strips on one 0 to 100% scale */
+.panel {
+  --collage-dev: #e3c04e;
+  --collage-test: #7d90de;
+  --name: 150px;
+  --split: 34px;
+  --value: 88px;
+  margin-bottom: 32px;
+  padding: 16px clamp(14px, 3vw, 28px);
+  background: var(--color-surface) url("/home/paper-grain.webp");
+  border-radius: var(--radius-md);
+  --collage-shadow: 0 2px 4px rgb(40 30 20 / 0.06),
+    0 18px 36px -18px rgb(40 30 20 / 0.24);
+  box-shadow: var(--collage-shadow);
+}
+
+.axis,
+.row {
+  display: grid;
+  grid-template-columns: var(--name) minmax(0, 1fr);
+  column-gap: 12px;
+}
+
+.axis > span {
+  grid-column: 2;
+  display: flex;
+  justify-content: space-between;
+  margin: 0 calc(var(--value) + 10px) 6px calc(var(--split) + 10px);
+  font-family: "Schibsted Grotesk", "Source Serif 4", var(--font-sans);
+  font-size: 12px;
+  color: var(--color-text-secondary);
+}
+
+.row {
+  align-items: center;
+  padding: 10px 0;
+  border-top: 1px solid var(--color-border-subtle);
+}
+
+.category {
+  font-family: var(--font-serif);
+  font-size: 19px;
+  line-height: 1.25;
+}
+
+.strip {
+  display: grid;
+  grid-template-columns: var(--split) minmax(0, 1fr) var(--value);
+  align-items: center;
+  gap: 10px;
+  min-height: 24px;
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.strip .num {
+  font-size: 13px;
+  font-weight: 400;
+  white-space: nowrap;
+}
+
+.strip .muted {
+  font-size: 12px;
+}
+
+/* the unfilled length stays visible, so a short strip reads as short */
+.track {
+  display: block;
+  height: 16px;
+  background: var(--color-surface-sunken);
+}
+
+/* torn ends only cut inwards: the furthest tip sits exactly on the value */
+.bar {
+  display: block;
+  height: 100%;
+  background: var(--collage-test) url("/home/paper-grain.webp");
+  clip-path: polygon(0 1px, 22% 0, 48% 1px, 76% 0, calc(100% - 2px) 1px, calc(100% - 4px) 30%, 100% 52%,
+    calc(100% - 3px) 74%, calc(100% - 1px) 100%, 63% calc(100% - 1px), 31% 100%, 0 calc(100% - 1px), 2px 55%);
+}
+
+.strip[data-split="Dev"] .bar {
+  background-color: var(--collage-dev);
+  clip-path: polygon(0 0, 35% 1px, 68% 0, calc(100% - 1px) 0, 100% 28%, calc(100% - 4px) 55%, calc(100% - 1px) 78%,
+    calc(100% - 3px) 100%, 52% calc(100% - 1px), 18% 100%, 0 calc(100% - 1px), 2px 40%);
+}
+
+:global(:root[data-theme="dark"]) .panel {
+  --collage-dev: #bfa871;
+  --collage-test: #8294d8;
+}
+
+/* printed tables: rules, no boxes */
 .scroll {
   overflow-x: auto;
-  background: var(--color-surface);
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-md);
+  border-top: 2px solid var(--color-text-primary);
+  border-bottom: 1px solid var(--color-border-strong);
 }
 
 .scroll:focus-visible {
@@ -91,23 +184,32 @@
 }
 
 .caption {
-  padding: 10px 12px;
-  font-size: 13px;
+  padding: 10px 12px 10px 0;
+  font-family: var(--font-serif);
+  font-size: 16px;
+  font-style: italic;
   text-align: left;
   color: var(--color-text-secondary);
 }
 
 .table th,
 .table td {
-  padding: 8px 12px;
+  padding: 9px 12px;
   border-top: 1px solid var(--color-border-subtle);
   text-align: left;
   white-space: nowrap;
 }
 
+.table th:first-child {
+  padding-left: 0;
+}
+
 .table thead th {
+  border-bottom: 1px solid var(--color-border-strong);
   font-size: 12px;
   font-weight: 600;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
   color: var(--color-text-secondary);
 }
 
@@ -115,11 +217,19 @@
   font-weight: 500;
 }
 
-.num,
+/* the model mix is long: wrap it so the Runs table fits */
+@media (min-width: 1000px) {
+  .table .models {
+    min-width: 220px;
+    white-space: normal;
+  }
+}
+.num {
+}
+
 .table code,
 .misses code {
   font-family: var(--font-mono), monospace;
-  font-variant-numeric: tabular-nums;
 }
 
 .muted {
@@ -156,13 +266,18 @@
 }
 
 .misses {
-  display: grid;
-  gap: 8px;
   margin: 0;
-  padding-left: 20px;
+  padding: 0;
+  border-top: 2px solid var(--color-text-primary);
+  list-style: none;
   font-size: 14px;
   line-height: 1.5;
   overflow-wrap: anywhere;
+}
+
+.misses li {
+  padding: 10px 0;
+  border-bottom: 1px solid var(--color-border-subtle);
 }
 
 @media (max-width: 600px) {
@@ -172,5 +287,77 @@
 
   .facts dd {
     margin-bottom: 8px;
+  }
+}
+
+/* chapter ruler: only where the side margin holds it */
+.ruler {
+  display: none;
+}
+
+@media (min-width: 1280px) {
+  .ruler {
+    display: block;
+    position: absolute;
+    top: 0;
+    bottom: 96px;
+    left: 16px;
+  }
+
+  .ruler ol {
+    position: sticky;
+    top: 140px;
+    margin: 72px 0 0;
+    padding: 0;
+    list-style: none;
+    border-left: 1px solid var(--color-border-strong);
+  }
+
+  .ruler a {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    min-height: 36px;
+    font-size: 13px;
+    color: var(--color-text-secondary);
+    text-decoration: none;
+  }
+
+  .ruler a::before {
+    content: "";
+    width: 10px;
+    height: 1px;
+    background: var(--color-border-strong);
+  }
+
+  .ruler a:hover {
+    color: var(--color-text-primary);
+  }
+
+  .ruler a[aria-current] {
+    font-weight: 600;
+    color: var(--color-text-primary);
+  }
+
+  .ruler a[aria-current]::before {
+    width: 18px;
+    height: 3px;
+    background: var(--color-text-primary);
+  }
+}
+
+@media (max-width: 600px) {
+  .axis,
+  .row {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .axis > span {
+    grid-column: 1;
+  }
+
+  .panel {
+    --split: 28px;
+    --value: 82px;
   }
 }

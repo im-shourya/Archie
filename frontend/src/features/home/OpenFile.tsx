@@ -33,10 +33,9 @@ export function OpenFile() {
 
   return (
     <>
-      <button type="button" className={styles.inlineLink} onClick={() => input.current?.click()} disabled={busy}>
-        {busy ? "opening…" : "open a saved board file"}
+      <button type="button" onClick={() => input.current?.click()} disabled={busy}>
+        {busy ? "Opening…" : "Open saved board"}
       </button>
-      .
       <input
         ref={input}
         type="file"

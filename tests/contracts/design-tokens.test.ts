@@ -32,7 +32,9 @@ describe("design tokens", () => {
   it.each(files.map((f) => [relative(ROOT, f), f]))(
     "%s has no raw colour literals",
     (_name, file) => {
-      const found = stripComments(readFileSync(file, "utf8")).match(RAW_COLOUR) ?? [];
+      // The paper art keeps its own palette, only ever as --collage-* declarations.
+      const css = stripComments(readFileSync(file, "utf8")).replace(/--collage-[a-z0-9-]+:[^;]+;/g, "");
+      const found = css.match(RAW_COLOUR) ?? [];
       expect(found).toEqual([]);
     },
   );

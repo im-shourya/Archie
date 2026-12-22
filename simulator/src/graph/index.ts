@@ -1,5 +1,6 @@
 export * from "./types";
 export * from "./catalog";
+export * from "./family";
 export * from "./ids";
 export * from "./ops";
 export * from "./events";

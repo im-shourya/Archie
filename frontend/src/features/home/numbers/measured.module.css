@@ -1,0 +1,144 @@
+.section {
+  --collage-text: #1d1d1f;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 96px 20px;
+  text-align: center;
+  color: var(--color-text-primary);
+}
+
+.heading {
+  margin: 0;
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: 46px;
+  font-weight: 400;
+  line-height: 56px;
+  letter-spacing: -1.38px;
+  text-wrap: balance;
+}
+
+.sub {
+  margin: 12px 0 0;
+  font-size: 17px;
+  line-height: 1.45;
+  color: var(--color-text-secondary);
+}
+
+.cards {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 240px));
+  justify-content: center;
+  gap: 40px 16px;
+  margin: 56px 0 0;
+}
+
+/* dt stays first in the source; the card is shown above it */
+.item {
+  display: flex;
+  flex-direction: column-reverse;
+  justify-content: flex-end;
+  gap: 24px;
+}
+
+.name {
+  display: block;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.line {
+  display: block;
+  margin-top: 10px;
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: 18px;
+  font-style: italic;
+  line-height: 1.4;
+  text-wrap: balance;
+}
+
+.card {
+  container-type: inline-size;
+  display: grid;
+  place-items: center;
+  aspect-ratio: 4 / 5;
+  margin: 0;
+  border-radius: 20px;
+  background-size: cover;
+  color: var(--collage-text);
+  --collage-shadow: 0 2px 4px rgb(40 30 20 / 0.08),
+    0 18px 36px -14px rgb(40 30 20 / 0.24);
+  box-shadow: var(--collage-shadow);
+  transition: transform 200ms ease-out;
+}
+
+.card:hover {
+  transform: translateY(-4px);
+}
+
+.number {
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: min(70px, 29cqw);
+  line-height: 1;
+  letter-spacing: -0.03em;
+  white-space: nowrap;
+  font-variant-numeric: lining-nums;
+}
+
+.unit {
+  font-size: 0.46em;
+  letter-spacing: 0;
+}
+
+.more {
+  margin: 48px 0 0;
+  font-size: 15px;
+}
+
+.more a {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  color: var(--color-primary);
+}
+
+/* paper colour shows while the art loads */
+.accuracy { --collage-card: #a9b9f1; background: var(--collage-card) url("/home/numbers/accuracy-light.webp") center / cover; }
+.actions { --collage-card: #a8d8ae; background: var(--collage-card) url("/home/numbers/actions-light.webp") center / cover; }
+.fast { --collage-card: #9fd3ee; background: var(--collage-card) url("/home/numbers/fast-light.webp") center / cover; }
+.ai { --collage-card: #dad9de; background: var(--collage-card) url("/home/numbers/ai-light.webp") center / cover; }
+
+:global([data-theme="dark"]) .section { --collage-text: #f6f3ee; }
+:global([data-theme="dark"]) .accuracy { --collage-card: #242a44; background-image: url("/home/numbers/accuracy-dark.webp"); }
+:global([data-theme="dark"]) .actions { --collage-text: #1d1d1f; --collage-card: #bfa871; background-image: url("/home/numbers/actions-dark.webp"); }
+:global([data-theme="dark"]) .fast { --collage-card: #242a44; background-image: url("/home/numbers/fast-dark.webp"); }
+:global([data-theme="dark"]) .ai { --collage-card: #414d8a; background-image: url("/home/numbers/ai-dark.webp"); }
+
+@media (min-width: 900px) {
+  .cards {
+    grid-template-columns: repeat(4, minmax(0, 240px));
+    column-gap: 32px;
+  }
+}
+
+@media (max-width: 420px) {
+  .heading {
+    font-size: 36px;
+    line-height: 44px;
+    letter-spacing: -1px;
+  }
+  .line {
+    font-size: 16px;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .card {
+    transition: none;
+  }
+  .card:hover {
+    transform: none;
+  }
+}

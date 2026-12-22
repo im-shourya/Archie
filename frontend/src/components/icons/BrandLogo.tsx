@@ -11,7 +11,7 @@ let loading: Promise<Paths> | null = null;
 const load = () => (loading ??= import("./brandPaths").then((m) => (loaded = m.BRAND_PATHS)));
 
 /**
- * A monochrome brand mark in the current colour (docs/06 · Node shapes and logos).
+ * A monochrome brand mark in the current colour (docs/06 · Node cards and logos).
  * Renders `fallback` (the kind's glyph) until the paths arrive or if they fail to load.
  */
 export function BrandLogo({ brand, size = 18, fallback }: { brand: BrandId; size?: number; fallback: React.ReactNode }) {
