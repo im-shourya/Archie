@@ -46,7 +46,7 @@ test("share → open in a fresh browser → same simulation → Duplicate saves 
   await expect(viewer.getByRole("textbox", { name: "Board name" })).toHaveValue("Three-tier web app");
   await expect(viewer.locator(".react-flow__node")).toHaveCount(7);
   await viewer.goto("/");
-  await expect(viewer.getByText("Three-tier web app").first()).toBeVisible();
+  await expect(viewer.getByRole("region", { name: "Recent boards" }).getByText("Three-tier web app")).toBeVisible();
   await other.close();
 });
 

@@ -1,18 +1,23 @@
 import type { Metadata, Viewport } from "next";
-import { Geist_Mono, Inter } from "next/font/google";
+import { Geist_Mono, Schibsted_Grotesk, Source_Serif_4 } from "next/font/google";
 import type { ReactNode } from "react";
 import { SITE, siteUrl } from "@/lib/site";
+import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
-// SF Pro is the type (docs/06): on Apple devices it comes from the system stack in globals.css,
-// so nothing is downloaded. Apple's licence doesn't allow serving it, so other platforms get
-// Inter, the closest open grotesque, then Geist Mono for numbers when SF Mono isn't there.
-// Not preloaded: Apple devices never request them. Self-hosted by next/font, no Google request.
-const inter = Inter({
+// Self-hosted by next/font, no Google request. The serif has a true italic and an optical size axis
+// (docs/06). Geist Mono is only the fallback for numbers when SF Mono isn't there, so not preloaded.
+const sans = Schibsted_Grotesk({
   subsets: ["latin"],
-  variable: "--font-inter",
+  variable: "--font-schibsted",
   display: "swap",
-  preload: false,
+});
+const serif = Source_Serif_4({
+  subsets: ["latin"],
+  style: ["normal", "italic"],
+  axes: ["opsz"],
+  variable: "--font-source-serif",
+  display: "swap",
 });
 const mono = Geist_Mono({
   subsets: ["latin"],
@@ -47,16 +52,17 @@ export const metadata: Metadata = {
 export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
-  themeColor: [
-    { media: "(prefers-color-scheme: light)", color: SITE.colors.background },
-    { media: "(prefers-color-scheme: dark)", color: SITE.colors.darkBackground },
-  ],
+  themeColor: SITE.colors.background,
 };
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    <html lang="en" className={`${inter.variable} ${mono.variable}`}>
-      <body>{children}</body>
+    // The theme script may set data-theme before React hydrates.
+    <html lang="en" className={`${sans.variable} ${serif.variable} ${mono.variable}`} suppressHydrationWarning>
+      <body>
+        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
+        {children}
+      </body>
     </html>
   );
 }

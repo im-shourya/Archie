@@ -1,7 +1,7 @@
 import type { NodeKind } from "@archie/simulator";
 
 /**
- * Brand marks on nodes (docs/06 · Node shapes and logos). A node only shows a logo when its
+ * Brand marks on nodes (docs/06 · Node cards and logos). A node only shows a logo when its
  * label names the technology ("Redis cache", "Postgres primary"), so the board never claims a
  * product the user didn't. The match is a word match, limited to kinds that product can be.
  *

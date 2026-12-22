@@ -1,0 +1,237 @@
+/* The footer is one scene on the page's own paper: links, the giant name, then a thin last row. */
+.footer {
+  --collage-pen: #1f2024;
+  --collage-marker: #2458b8;
+  --collage-box: #fffdf8;
+  --collage-lamp: #6fbf82;
+  margin-top: auto;
+  padding-top: 72px;
+  overflow: clip;
+  color: var(--color-text-secondary);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+:global([data-theme="dark"]) .footer {
+  --collage-pen: #f3ecdf;
+  --collage-marker: #9fc0ff;
+  --collage-box: #26315f;
+  --collage-lamp: #f2cf6b;
+}
+
+.top,
+.legalBar {
+  width: 100%;
+  max-width: 1400px;
+  margin: 0 auto;
+  padding-inline: clamp(20px, 3vw, 40px);
+}
+
+.top {
+  display: grid;
+  gap: 44px;
+}
+
+.footer a {
+  color: inherit;
+  text-decoration: none;
+}
+
+.footer a:hover {
+  color: var(--color-text-primary);
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.footer p {
+  margin: 0;
+}
+
+.about {
+  max-width: 400px;
+}
+
+.footer .brand {
+  display: inline-flex;
+  align-items: center;
+  min-height: 44px;
+  margin: -10px 0 8px;
+  color: var(--color-text-primary);
+}
+
+.about p a,
+.legalBar a {
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+
+.directory {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 32px 24px;
+}
+
+.columnTitle {
+  margin: 0 0 8px;
+  color: var(--color-text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: uppercase;
+}
+
+.column ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.column li a {
+  display: inline-block;
+  padding: 4px 0;
+  font-size: 15px;
+}
+
+/* The giant name: art in layers, all sized from the width of the word. */
+.scene {
+  position: relative;
+  margin-top: clamp(40px, 5vw, 72px);
+  view-timeline: --scene block;
+}
+
+.word {
+  position: relative;
+  width: 94.5%;
+  max-width: 1560px;
+  margin: 0 auto;
+  aspect-ratio: 1360 / 470;
+  background: url("/home/closing/word-light.webp") 0 95.24% / 100% auto no-repeat;
+}
+
+.strip {
+  position: absolute;
+  inset: auto 0 0;
+  aspect-ratio: 1800 / 210;
+  background: url("/home/closing/strip-light.webp") center / 100% 100% no-repeat;
+}
+
+:global([data-theme="dark"]) .word {
+  background-image: url("/home/closing/word-dark.webp");
+}
+
+:global([data-theme="dark"]) .strip {
+  background-image: url("/home/closing/strip-dark.webp");
+}
+
+.pen {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke: var(--collage-pen);
+  stroke-width: 2.4;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.ground {
+  stroke-width: 2;
+}
+
+.loop {
+  stroke: var(--collage-marker);
+  stroke-width: 4.5;
+}
+
+.note {
+  fill: var(--collage-marker);
+  stroke: none;
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: 34px;
+  font-style: italic;
+}
+
+.body,
+.hand {
+  fill: var(--collage-box);
+}
+
+.shoe,
+.eye {
+  fill: var(--collage-pen);
+}
+
+.eye {
+  stroke: none;
+}
+
+.lamp {
+  fill: var(--collage-lamp);
+}
+
+.marker,
+.nib {
+  fill: var(--collage-marker);
+}
+
+.legalBar {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px 24px;
+  padding-block: 28px 32px;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+@media (min-width: 640px) {
+  .directory {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
+}
+
+@media (min-width: 1000px) {
+  .top {
+    grid-template-columns: minmax(0, 5fr) minmax(0, 8fr);
+    gap: 72px;
+  }
+}
+
+/* Small screens: the pen work is drawn larger against the letters so it still reads. */
+@media (max-width: 640px) {
+  .loop {
+    stroke-width: 8;
+  }
+
+  .note {
+    font-size: 66px;
+  }
+
+  .helper {
+    transform: translate(-612px, -65px) scale(1.5);
+  }
+}
+
+/* The loop draws itself as the name scrolls into view; without support it is simply there. */
+@supports (animation-timeline: view()) {
+  @media (prefers-reduced-motion: no-preference) {
+    .loop {
+      stroke-dasharray: 1 2;
+      animation: draw linear both;
+      animation-timeline: --scene;
+      animation-range: entry 55% entry 100%;
+    }
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}

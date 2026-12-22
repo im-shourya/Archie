@@ -1,6 +1,8 @@
 import Link from "next/link";
+import { Wordmark } from "@/components/brand/LogoMark";
 import { SITE } from "@/lib/site";
-import styles from "./site.module.css";
+import { GiantName } from "./GiantName";
+import styles from "./footer.module.css";
 
 type FooterLink = { label: string; href: string; external?: boolean };
 
@@ -40,18 +42,23 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
   },
 ];
 
-/** The site footer: a fine-print note, a link directory, then copyright, licence and version. */
+/** The site footer: the brand and fine print, a link directory, the giant name, then copyright, licence and version. */
 export function SiteFooter() {
   const year = new Date().getFullYear();
   return (
     <footer className={styles.footer}>
-      <div className={styles.footerInner}>
-        <p className={styles.fineprint}>
-          Archie runs in your browser. Boards are saved on this device only: there are no accounts,
-          cookies or analytics. Commands that need the AI tier send your words and board to Google
-          Gemini, with Groq as a fallback (<Link href="/legal/privacy#ai-providers">details</Link>).
-          Simulator numbers are queueing-model estimates, not benchmarks of real systems.
-        </p>
+      <div className={styles.top}>
+        <div className={styles.about}>
+          <Link href="/" className={styles.brand} aria-label="Archie home">
+            <Wordmark size={26} />
+          </Link>
+          <p>
+            Archie runs in your browser. Boards are saved on this device only: there are no accounts,
+            cookies or analytics. Commands that need the AI tier send your words and board to Google
+            Gemini, with Groq as a fallback (<Link href="/legal/privacy#ai-providers">details</Link>).
+            Simulator numbers are queueing-model estimates, not benchmarks of real systems.
+          </p>
+        </div>
 
         <nav aria-label="Footer" className={styles.directory}>
           {COLUMNS.map((col) => (
@@ -73,21 +80,23 @@ export function SiteFooter() {
             </div>
           ))}
         </nav>
+      </div>
 
-        <div className={styles.legalBar}>
-          <p>
-            Copyright © {year} {SITE.author}. Released under the{" "}
-            <a href={`${SITE.repo}/blob/main/LICENSE`} rel="noopener">
-              MIT License
-            </a>
-            .
-          </p>
-          <p className={styles.meta}>
-            <span>Version {SITE.version}</span>
-            <span aria-hidden>·</span>
-            <span>Built by voice with Wispr Flow</span>
-          </p>
-        </div>
+      <GiantName />
+
+      <div className={styles.legalBar}>
+        <p>
+          Copyright © {year} {SITE.author}. Released under the{" "}
+          <a href={`${SITE.repo}/blob/main/LICENSE`} rel="noopener">
+            MIT License
+          </a>
+          .
+        </p>
+        <p className={styles.meta}>
+          <span>Version {SITE.version}</span>
+          <span aria-hidden>·</span>
+          <span>Built by voice with Wispr Flow</span>
+        </p>
       </div>
     </footer>
   );

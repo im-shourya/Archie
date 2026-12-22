@@ -1,73 +1,88 @@
 /*
  * Archie design tokens (docs/06 · Design system). Semantic names only; components never use
- * raw colours. The direction is Apple-like: SF Pro (the system font on Apple devices), a cool
- * #f5f5f7 page with white surfaces and #1d1d1f ink, and one blue. Blue as text (links, numbers,
- * focus) and blue as a solid fill (buttons) are separate tokens, as on apple.com: in dark mode
- * text blue is brighter (#2997ff) while buttons keep #0071e3 with white text. Every text role
+ * raw colours. The direction is paper: a warm off-white page, near-black ink, a book serif for
+ * headings and a quiet grotesque for everything else; at night the page is deep navy with warm
+ * off-white ink. Buttons are filled with ink; blue is for text links and focus. Every text role
  * meets WCAG AA (≥ 4.5:1) on background, surface, sunken and primary-subtle in both themes.
+ * Light is the default; data-theme="dark" on <html> is the only switch (lib/theme.ts).
  */
 :root {
-  color-scheme: light dark;
+  color-scheme: light;
 
-  /* Type: SF Pro via the system stack (it can't be self-hosted; Apple's licence forbids it),
-     Inter (next/font) everywhere else. SF Mono for numbers, ids and rps. */
-  --font-sans:
-    -apple-system, BlinkMacSystemFont, "SF Pro Text", "SF Pro Display", var(--font-inter),
-    "Helvetica Neue", Helvetica, Arial, sans-serif;
+  /* Type (next/font, app/layout.tsx). The serif is for marketing and page headings only. */
+  --font-sans: var(--font-schibsted), "Helvetica Neue", Helvetica, Arial, sans-serif;
+  --font-serif: var(--font-source-serif), Georgia, "Times New Roman", serif;
+  /* Source Serif's display cut is thin; this optical size keeps headings sturdy. */
+  --serif-opsz: "opsz" 32;
   --font-mono:
     ui-monospace, "SF Mono", SFMono-Regular, var(--font-geist-mono), Menlo, Consolas, monospace;
 
   /* Surfaces */
-  --color-background: #f5f5f7;
+  --color-background: #fcf9f7;
   --color-surface: #ffffff;
-  --color-surface-sunken: #efeff2;
+  --color-surface-sunken: #f4efeb;
 
   /* Text */
-  --color-text-primary: #1d1d1f;
-  --color-text-secondary: #515154;
-  --color-text-muted: #636366;
+  --color-text-primary: #030302;
+  --color-text-secondary: #54504c;
+  --color-text-muted: #67625d;
 
   /* Borders */
-  --color-border-subtle: #e5e5ea;
-  --color-border-default: #d2d2d7;
-  --color-border-strong: #a1a1a6;
+  --color-border-subtle: #ebe5e0;
+  --color-border-default: #dad3cd;
+  --color-border-strong: #a59e97;
 
   /* Brand / interaction: reserved for actions, focus and the active voice state */
-  --color-primary: #0066cc;
-  --color-primary-fill: #0071e3;
-  --color-primary-hover: #0062c4;
+  --color-primary: #2458b8;
+  --color-primary-fill: #030302;
+  --color-primary-hover: #333330;
   --color-primary-foreground: #ffffff;
-  --color-primary-subtle: #e8f2fd;
-  --color-focus: #0071e3;
+  --color-primary-subtle: #e9effb;
+  --color-focus: #2458b8;
 
   /* Simulation state (semantic; never decorative). Always paired with a label or bar. */
   --color-state-healthy: #1e7a58;
   --color-state-warm: #925b00;
   --color-state-hot: #ab4716;
   --color-state-saturated: #c0283a;
-  --color-state-down: #636366;
-  --color-edge: #b8b8bf;
+  --color-state-down: #67625d;
+  --color-edge: #8f8780;
 
-  /* Component families (docs/06 · Node shapes and logos): tints the glyph only, never state. */
-  --color-family-users: #6e6e73;
-  --color-family-edge: #8944ab;
-  --color-family-compute: #3a5bc7;
-  --color-family-data: #0b7285;
-  --color-family-async: #b02f73;
-  --color-family-outside: #6e6e73;
+  /* Component families (docs/06 · Node cards and logos): text on the type label, never state. */
+  --color-family-users: #5a554f;
+  --color-family-edge: #6431b8;
+  --color-family-compute: #2349ad;
+  --color-family-data: #0f6240;
+  --color-family-async: #665000;
+  --color-family-outside: #5a554f;
 
   /* Materials: "liquid glass" for chrome that floats over content (nav, menus, toasts).
      Translucent fill + blur + saturation, a specular top edge and a hairline rim. */
   --glass-fill: rgb(255 255 255 / 0.72);
   --glass-fill-strong: rgb(255 255 255 / 0.86);
-  --glass-rim: rgb(0 0 0 / 0.08);
+  --glass-rim: rgb(40 30 20 / 0.09);
   --glass-highlight: rgb(255 255 255 / 0.9);
   --glass-blur: saturate(180%) blur(20px);
 
-  /* Shape: buttons 12px, inputs and menus 10px, panels 18px (apple.com proportions) */
+  /* The floating pill (site header, hero button): a pale translucent fill with a lit top edge. */
+  --pill-fill: linear-gradient(rgb(255 255 255 / 0.5) 10%, rgb(255 255 255 / 0.85));
+  --pill-fill-solid: #ffffff;
+  --pill-glass: linear-gradient(
+    rgb(255 255 255 / 0.5),
+    rgb(255 255 255 / 0.42) 25%,
+    rgb(255 255 255 / 0.5) 50%,
+    rgb(255 255 255 / 0.84) 75%
+  );
+  --pill-edge: rgb(255 255 255 / 0.85);
+  --shadow-pill: 0 12px 12px 2px rgb(0 0 0 / 0.1), 0 2px 4px -1px rgb(0 0 0 / 0.06);
+  --shadow-pill-hover: 0 20px 25px 4px rgb(0 0 0 / 0.1), 0 10px 10px -5px rgb(0 0 0 / 0.04);
+  --shadow-hero:
+    0 50px 40px rgb(0 0 0 / 0.02), 0 20px 40px rgb(0 0 0 / 0.05), 0 3px 10px rgb(0 0 0 / 0.08);
+
+  /* Shape: pill buttons, inputs and menus 10px, panels 18px */
   --radius-sm: 8px;
   --radius-md: 10px;
-  --radius-button: 12px;
+  --radius-button: 999px;
   --radius-lg: 18px;
   --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.04), 0 2px 8px rgb(0 0 0 / 0.04);
   --shadow-overlay: 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 14px 40px -10px rgb(0 0 0 / 0.18);
@@ -82,75 +97,88 @@
   --duration-normal: 240ms;
   --duration-slow: 600ms;
 
-  /* React Flow */
-  --xy-background-color-default: var(--color-background);
-  --xy-background-pattern-dots-color-default: #d2d2d7;
-  --xy-controls-button-background-color-default: var(--color-surface);
-  --xy-controls-button-border-color-default: var(--color-border-subtle);
-  --xy-controls-button-color-default: var(--color-text-secondary);
-  --xy-edge-label-background-color-default: var(--color-surface);
+  /* React Flow. No -default names: the library sets those itself, below :root. */
+  --xy-background-color: var(--color-background);
+  --xy-background-pattern-color: #d8d1cb;
+  --xy-controls-button-background-color: var(--color-surface);
+  --xy-controls-button-border-color: var(--color-border-subtle);
+  --xy-controls-button-color: var(--color-text-secondary);
+  --xy-edge-label-background-color: var(--color-surface);
 }
 
-@media (prefers-color-scheme: dark) {
-  :root {
-    --color-background: #000000;
-    --color-surface: #161617;
-    --color-surface-sunken: #232326;
+:root[data-theme="dark"] {
+  color-scheme: dark;
 
-    --color-text-primary: #f5f5f7;
-    --color-text-secondary: #a1a1a6;
-    --color-text-muted: #8e8e93;
+  --color-background: #0e1530;
+  --color-surface: #161f40;
+  --color-surface-sunken: #1e2950;
 
-    --color-border-subtle: #2a2a2d;
-    --color-border-default: #38383c;
-    --color-border-strong: #5a5a5f;
+  --color-text-primary: #f6f0e6;
+  --color-text-secondary: #bbc1d8;
+  --color-text-muted: #9ca5c4;
 
-    --color-primary: #2997ff;
-    --color-primary-fill: #0071e3;
-    --color-primary-hover: #0062c4;
-    --color-primary-foreground: #ffffff;
-    --color-primary-subtle: #0f2440;
-    --color-focus: #2997ff;
+  --color-border-subtle: #26315a;
+  --color-border-default: #34406e;
+  --color-border-strong: #5f6c9a;
 
-    --color-state-healthy: #41c493;
-    --color-state-warm: #e5ac3e;
-    --color-state-hot: #f28a4e;
-    --color-state-saturated: #ff707b;
-    --color-state-down: #8e8e93;
-    --color-edge: #3a3a3e;
+  --color-primary: #93b8ff;
+  --color-primary-fill: #f6f0e6;
+  --color-primary-hover: #ffffff;
+  --color-primary-foreground: #0e1530;
+  --color-primary-subtle: #1c2d5c;
+  --color-focus: #93b8ff;
 
-    --color-family-users: #a1a1a6;
-    --color-family-edge: #c991e8;
-    --color-family-compute: #8fa7ff;
-    --color-family-data: #4fc3d4;
-    --color-family-async: #f07ab8;
-    --color-family-outside: #a1a1a6;
+  --color-state-healthy: #41c493;
+  --color-state-warm: #e5ac3e;
+  --color-state-hot: #f28a4e;
+  --color-state-saturated: #ff707b;
+  --color-state-down: #9ca5c4;
+  --color-edge: #7482b5;
 
-    --glass-fill: rgb(22 22 23 / 0.66);
-    --glass-fill-strong: rgb(29 29 31 / 0.82);
-    --glass-rim: rgb(255 255 255 / 0.1);
-    --glass-highlight: rgb(255 255 255 / 0.12);
+  --color-family-users: #cdd2e4;
+  --color-family-edge: #d6c2ff;
+  --color-family-compute: #b4caff;
+  --color-family-data: #8fe5bb;
+  --color-family-async: #f7dd6b;
+  --color-family-outside: #cdd2e4;
 
-    --shadow-raised: 0 0 0 1px rgb(255 255 255 / 0.04), 0 1px 3px rgb(0 0 0 / 0.5);
-    --shadow-overlay: 0 0 0 1px rgb(255 255 255 / 0.06), 0 16px 40px -8px rgb(0 0 0 / 0.7);
-    --shadow-glass:
-      inset 0 1px 0 var(--glass-highlight), 0 0 0 0.5px var(--glass-rim),
-      0 16px 40px -12px rgb(0 0 0 / 0.7);
+  --glass-fill: rgb(22 31 64 / 0.72);
+  --glass-fill-strong: rgb(26 36 74 / 0.88);
+  --glass-rim: rgb(255 255 255 / 0.1);
+  --glass-highlight: rgb(255 255 255 / 0.12);
 
-    --xy-background-pattern-dots-color-default: #232326;
-  }
+  --pill-fill: linear-gradient(rgb(40 52 100 / 0.55) 10%, rgb(56 70 128 / 0.8));
+  --pill-fill-solid: #222d5a;
+  --pill-glass: linear-gradient(
+    rgb(150 170 235 / 0.3),
+    rgb(150 170 235 / 0.24) 25%,
+    rgb(150 170 235 / 0.3) 50%,
+    rgb(170 188 245 / 0.46) 75%
+  );
+  --pill-edge: rgb(214 224 255 / 0.32);
+  --shadow-pill: 0 12px 16px 2px rgb(2 5 20 / 0.32), 0 2px 4px -1px rgb(2 5 20 / 0.3);
+  --shadow-pill-hover: 0 20px 28px 4px rgb(2 5 20 / 0.4), 0 10px 10px -5px rgb(2 5 20 / 0.2);
+  --shadow-hero: 0 0 0 1px rgb(255 255 255 / 0.05), 0 30px 50px rgb(0 0 0 / 0.3);
+
+  --shadow-raised: 0 0 0 1px rgb(255 255 255 / 0.04), 0 1px 3px rgb(0 0 0 / 0.5);
+  --shadow-overlay: 0 0 0 1px rgb(255 255 255 / 0.06), 0 16px 40px -8px rgb(0 0 0 / 0.7);
+  --shadow-glass:
+    inset 0 1px 0 var(--glass-highlight), 0 0 0 0.5px var(--glass-rim),
+    0 16px 40px -12px rgb(0 0 0 / 0.7);
+
+  --xy-background-pattern-color: #26315a;
 }
 
 /* Without backdrop-filter, glass would be unreadable: fall back to an opaque material. */
 @supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root {
+  :root:root {
     --glass-fill: var(--color-surface);
     --glass-fill-strong: var(--color-surface);
   }
 }
 
 @media (prefers-reduced-transparency: reduce) {
-  :root {
+  :root:root {
     --glass-fill: var(--color-surface);
     --glass-fill-strong: var(--color-surface);
   }
@@ -174,17 +202,10 @@ body {
   font-family: var(--font-sans);
   font-size: 16px;
   line-height: 1.5;
-  /* SF Pro Text is tracked slightly tight at body sizes. */
-  letter-spacing: -0.011em;
+  letter-spacing: -0.01em;
   -webkit-font-smoothing: antialiased;
   -moz-osx-font-smoothing: grayscale;
   text-rendering: optimizeLegibility;
-}
-
-/* SF Pro Display tracking: tighter as the size grows (Apple's optical tracking table). */
-h1,
-h2 {
-  letter-spacing: -0.03em;
 }
 
 :focus-visible {
