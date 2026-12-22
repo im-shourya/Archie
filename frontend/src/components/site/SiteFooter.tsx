@@ -18,8 +18,6 @@ const COLUMNS: { title: string; links: FooterLink[] }[] = [
     title: "Resources",
     links: [
       { label: "Evals", href: "/evals" },
-      { label: "Design system", href: "/design" },
-      { label: "Changelog", href: `${SITE.repo}/blob/main/CHANGELOG.md`, external: true },
       { label: "Source code", href: SITE.repo, external: true },
     ],
   },

@@ -6,7 +6,7 @@ export const SITE = {
   description:
     "A voice-first system-design board. Describe an architecture out loud, see it drawn, put real traffic through it, and see exactly where and why it fails.",
   repo: "https://github.com/im-shourya/Archie",
-  /** The released version (root package.json and CHANGELOG.md). */
+  /** The released version (root package.json). */
   version: "1.1.0",
   author: "Shourya",
   keywords: [
