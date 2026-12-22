@@ -14,8 +14,7 @@
 - [ ] eval run (if prompts / harness / fast path changed)
 
 ## Docs
-- [ ] Updated the relevant `docs/` file(s) / ADR, or N/A
-- [ ] `docs/31-project-state.md` updated (end of phase)
+- [ ] Updated the README or `docs/legal/`, or N/A
 
 ## Security
 - [ ] No secrets, no `NEXT_PUBLIC_` secrets, no `.claude/` files

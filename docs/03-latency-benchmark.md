@@ -1,4 +1,4 @@
-# 24 · Latency Benchmark
+# Latency Benchmark
 
 Real numbers across real queries, not a lucky run.
 
@@ -46,4 +46,4 @@ Written into `evals/results/latest.json` → `latency` ([`specs/evaluation-schem
 
 - Never publish a number that wasn't produced by the committed scripts at the committed commit.
 - If a target is missed, publish the miss with a sentence on why and what would fix it.
-- Re-run on the final build before submission ([99](99-challenge.md) checklist).
+- Re-run on the final build before submission.

@@ -37,7 +37,7 @@ AI answers, edits, interview questions and review findings can be wrong. Archie 
 
 ## Simulator results
 
-The simulator is a teaching model: queues per replica, steady state, simplified failure rules, with assumptions listed in the [simulation docs](https://github.com/im-shourya/Archie/blob/main/docs/09-simulation-engine.md). Its numbers, costs and recommendations are estimates for learning and discussion, **not** engineering, financial or capacity guarantees. Don't make production decisions on them alone.
+The simulator is a teaching model: queues per replica, steady state, simplified failure rules. Its numbers, costs and recommendations are estimates for learning and discussion, **not** engineering, financial or capacity guarantees. Don't make production decisions on them alone.
 
 ## Availability
 
