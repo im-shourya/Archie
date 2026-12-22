@@ -1,7 +1,7 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { PROBLEM_LIST } from "@archie/simulator";
-import { SiteFooter } from "@/components/site/SiteFooter";
+import { SiteFooter } from "@/components/site/footer/SiteFooter";
 import { SiteHeader } from "@/components/site/SiteHeader";
 import home from "@/features/home/home.module.css";
 import { compact } from "@/lib/format";
@@ -22,39 +22,50 @@ export default function InterviewPage() {
   return (
     <div className={home.page}>
       <SiteHeader current="/interview" />
-      <main className={home.pageMain}>
-        <h1 className={home.pageTitle}>Practice a system-design interview</h1>
-        <p className={home.pageLede}>
+      <main className={styles.main}>
+        <h1 className={styles.heading}>
+          Practice a <span>system-design</span> <em>interview</em>
+        </h1>
+        <p className={styles.lede}>
           Pick a problem. The requirements set the load, the simulator checks your SLOs as you
           design by voice, and an interviewer asks one question at a time. Finish for a scorecard.
         </p>
         <ul className={styles.grid} aria-label="Problems">
-          {PROBLEM_LIST.map((p) => (
-            <li key={p.id}>
-              <Link href={`/b/new?problem=${p.id}`} className={styles.card}>
-                <span className={styles.difficulty}>{p.difficulty}</span>
-                <span className={styles.title}>{p.title}</span>
-                <dl className={styles.reqs}>
-                  <div>
-                    <dt>Peak</dt>
-                    <dd>{compact(p.requirements.peakRps)} rps</dd>
-                  </div>
-                  <div>
-                    <dt>Reads</dt>
-                    <dd>{Math.round(p.requirements.readRatio * 100)}%</dd>
-                  </div>
-                  <div>
-                    <dt>Read p99</dt>
-                    <dd>{p.requirements.p99Ms} ms</dd>
-                  </div>
-                  <div>
-                    <dt>Availability</dt>
-                    <dd>{percent(p.requirements.availability)}</dd>
-                  </div>
-                </dl>
-              </Link>
-            </li>
-          ))}
+          {PROBLEM_LIST.map((p) => {
+            // The words after "Design a" are the accent.
+            const lead = /^Design (a )?/.exec(p.title)?.[0] ?? "";
+            return (
+              <li key={p.id}>
+                <Link href={`/b/new?problem=${p.id}`} className={styles.card}>
+                  <span className={styles.tab} data-difficulty={p.difficulty}>
+                    {p.difficulty}
+                  </span>
+                  <span className={styles.title}>
+                    {lead}
+                    <em>{p.title.slice(lead.length)}</em>
+                  </span>
+                  <dl className={styles.reqs}>
+                    <div>
+                      <dt>Peak</dt>
+                      <dd>{compact(p.requirements.peakRps)} rps</dd>
+                    </div>
+                    <div>
+                      <dt>Reads</dt>
+                      <dd>{Math.round(p.requirements.readRatio * 100)}%</dd>
+                    </div>
+                    <div>
+                      <dt>Read p99</dt>
+                      <dd>{p.requirements.p99Ms} ms</dd>
+                    </div>
+                    <div>
+                      <dt>Availability</dt>
+                      <dd>{percent(p.requirements.availability)}</dd>
+                    </div>
+                  </dl>
+                </Link>
+              </li>
+            );
+          })}
         </ul>
       </main>
       <SiteFooter />

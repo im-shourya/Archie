@@ -36,7 +36,7 @@ test("the home footer links to the legal pages", async ({ page }) => {
 
 for (const scheme of ["light", "dark"] as const) {
   test(`axe: legal pages, ${scheme}`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: scheme });
+    await page.addInitScript((theme) => localStorage.setItem("archie.theme", theme), scheme);
     for (const [path] of PAGES) {
       await page.goto(path);
       const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();

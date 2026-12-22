@@ -16,6 +16,7 @@ Archie is a system-design board you talk to. It is an open-source project mainta
 | What | Where | How long |
 |------|-------|----------|
 | Your boards, their change history, their chat and your settings | Your browser's IndexedDB storage | Until you delete them (or clear the chat), or clear your browser's site data |
+| Your light or dark choice, once you use the switch | Your browser's local storage | Until you clear your browser's site data |
 | An access code, only if the demo asks for one | Your browser's session storage | Until you close the tab |
 | Exported files (JSON, Markdown, Mermaid, SVG, PNG) | Wherever your browser saves downloads | Up to you |
 
