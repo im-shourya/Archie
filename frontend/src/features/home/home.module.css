@@ -1,8 +1,7 @@
 /*
- * Home (docs/06): an Apple-style product page for one product. A centred headline, then the
- * real board rising and flattening as you scroll (scroll-scrubbed, never scroll-jacked), the
- * three spoken steps lighting up word by word, real numbers from the evals, and templates as an
- * inset grouped list. One blue for actions; glass only on chrome that floats (the nav).
+ * Home (docs/06): the hero is a sky of torn paper. Below it, the
+ * three spoken steps light up word by word, then real numbers from the evals and templates as an
+ * inset grouped list.
  *
  * Motion reads --p (0 → 1) written by Motion.tsx. Without scripting, or with reduced motion,
  * everything renders in its final state.
@@ -20,458 +19,418 @@
   padding-bottom: clamp(64px, 10vw, 120px);
 }
 
-.section,
-.hero,
-.closing,
-.pageMain {
-  width: 100%;
-  max-width: 1024px;
-  margin-inline: auto;
-  padding-inline: clamp(16px, 4vw, 22px);
+/*
+ * The collage: its colours in one place, and one image per layer and theme. Only the --collage-*
+ * declarations may hold raw colours (tests/contracts/design-tokens.test.ts). Custom properties
+ * keep the other theme's images from being requested.
+ */
+.hero {
+  --collage-sky: linear-gradient(in oklab, #92ceec, #d3eefa);
+  --collage-line: rgb(20 50 80 / 0.3);
+  --collage-frame: rgb(255 255 255 / 0.7);
+  --collage-drop: rgb(20 30 60 / 0.2);
+  --grain: 0.8;
+  --cloud-l: url("/home/paper-cloud-l-light.webp");
+  --cloud-r: url("/home/paper-cloud-r-light.webp");
+  --page: url("/home/paper-page-light.webp");
+  --peri: url("/home/paper-peri-light.webp");
+  --ink: url("/home/paper-ink-light.webp");
+  --grey: url("/home/paper-grey-light.webp");
+  --butter: url("/home/paper-butter-light.webp");
+  --phone: url("/home/paper-phone-light.webp");
 }
 
-/* Hero: centred, SF Pro Display proportions, a blur-in entrance on load. */
+:global(:root[data-theme="dark"]) .hero {
+  --collage-sky: linear-gradient(in oklab, #121c3a, #2a3b74);
+  --collage-line: rgb(190 205 255 / 0.24);
+  --collage-frame: rgb(214 224 255 / 0.16);
+  --collage-drop: rgb(2 5 20 / 0.5);
+  --grain: 0.5;
+  --cloud-l: url("/home/paper-cloud-l-dark.webp");
+  --cloud-r: url("/home/paper-cloud-r-dark.webp");
+  --page: url("/home/paper-page-dark.webp");
+  --peri: url("/home/paper-peri-dark.webp");
+  --ink: url("/home/paper-ink-dark.webp");
+  --grey: url("/home/paper-grey-dark.webp");
+  --butter: url("/home/paper-butter-dark.webp");
+  --phone: url("/home/paper-phone-dark.webp");
+}
+
+/* The card starts 20px from the top, behind the floating header (32px down, 52px tall). */
 .hero {
-  padding-top: clamp(56px, 10vw, 112px);
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
+  height: 92vh;
+  min-height: 640px;
+  max-height: 1000px;
+  max-width: 1880px;
+  margin: -64px auto 0;
+  width: calc(100% - 40px);
+  border-radius: 24px;
+  background: var(--collage-sky);
+  box-shadow: var(--shadow-hero);
+}
+
+.art,
+.art::before {
+  position: absolute;
+  inset: 0;
+}
+
+.art {
+  z-index: -1;
+  pointer-events: none;
+}
+
+.art::before {
+  content: "";
+  background: url("/home/paper-grain.webp") 0 0 / 240px;
+  opacity: var(--grain);
+}
+
+.art div {
+  background-repeat: no-repeat;
+  background-size: 100% 100%;
+}
+
+.cloudLeft,
+.cloudRight,
+.collage,
+.collage > * {
+  position: absolute;
+}
+
+/* In front of the paper, as in the sky of a pop-up book. */
+.cloudLeft,
+.cloudRight {
+  z-index: 1;
+}
+
+.cloudLeft {
+  top: 236px;
+  left: -76px;
+  width: 330px;
+  aspect-ratio: 300 / 270;
+  background-image: var(--cloud-l);
+}
+
+.cloudRight {
+  top: 92px;
+  right: -76px;
+  width: 330px;
+  aspect-ratio: 300 / 240;
+  background-image: var(--cloud-r);
+}
+
+/* A 600px band on the lower edge. Sheets are placed from its top and the hero's centre line. */
+.collage {
+  inset: auto 0 0;
+  height: 600px;
+}
+
+.outline {
+  top: 51px;
+  left: 50%;
+  width: 1441px;
+  height: 269px;
+  margin-left: -720px;
+  fill: none;
+  stroke: var(--collage-line);
+}
+
+.sheetPage {
+  top: 176px;
+  left: calc(50% - 960px);
+  width: 1250px;
+  height: 434px;
+  background-image: var(--page);
+}
+
+.sheetPeri {
+  top: 270px;
+  left: calc(50% - 960px);
+  width: 800px;
+  height: 340px;
+  background-image: var(--peri);
+}
+
+.sheetInk {
+  top: 180px;
+  left: calc(50% + 370px);
+  width: 330px;
+  height: 170px;
+  background-image: var(--ink);
+}
+
+.sheetGrey {
+  top: 96px;
+  left: calc(50% + 80px);
+  width: 600px;
+  height: 514px;
+  background-image: var(--grey);
+}
+
+.sheetButter {
+  top: 220px;
+  left: calc(50% + 380px);
+  width: 600px;
+  height: 390px;
+  background-image: var(--butter);
+}
+
+.copy {
+  position: absolute;
+  z-index: 1;
+  inset: 88px 16px 372px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: safe center;
   text-align: center;
+}
+
+.copy > * {
+  flex: none;
 }
 
 .title {
   margin: 0;
-  font-size: clamp(44px, 7vw, 80px);
-  font-weight: 600;
-  line-height: 1.04;
-  letter-spacing: -0.045em;
+  font-family: var(--font-serif);
+  font-size: 66px;
+  font-variation-settings: var(--serif-opsz);
+  font-weight: 400;
+  line-height: 1;
+  letter-spacing: -0.03em;
 }
 
-.titleFirst,
-.titleRest {
+.title > span {
   display: block;
-  animation: rise var(--duration-slow) var(--ease-emphasized) both;
 }
 
-.titleRest {
-  color: var(--color-text-secondary);
-  animation-delay: 120ms;
+/* The one clear action: a glass pill, lit from above, whose light shifts on hover. */
+.glass {
+  position: relative;
+  display: inline-flex;
+  align-items: center;
+  height: 48px;
+  margin-top: 36px;
+  padding: 0 30px;
+  border-radius: var(--radius-button);
+  background: var(--pill-glass) 50% 0 / 300% 300%;
+  box-shadow: inset 0 1px 0 var(--pill-edge), var(--shadow-pill);
+  color: var(--color-text-primary);
+  font-size: 16px;
+  font-weight: 560;
+  letter-spacing: -0.02em;
+  text-decoration: none;
+  transition:
+    background-position 500ms ease-out,
+    box-shadow 500ms ease-out;
 }
 
-.lede {
-  max-width: 40ch;
-  margin: 24px auto 32px;
-  font-size: clamp(19px, 2vw, 24px);
-  line-height: 1.4;
-  letter-spacing: -0.015em;
-  color: var(--color-text-secondary);
-  animation: rise var(--duration-slow) var(--ease-emphasized) 220ms both;
+.glass:hover {
+  background-position: 50% 70%;
+  box-shadow: inset 0 1px 0 var(--pill-edge), var(--shadow-pill-hover);
 }
 
-.actions {
+.quiet {
+  position: relative;
   display: flex;
   flex-wrap: wrap;
   justify-content: center;
-  gap: 12px;
+  margin: 14px 0 0;
+  font-size: 15px;
+  letter-spacing: -0.02em;
 }
 
-.hero .actions,
-.alsoLinks {
-  animation: rise var(--duration-slow) var(--ease-emphasized) 320ms both;
-}
-
-@keyframes rise {
-  from {
-    opacity: 0;
-    transform: translateY(24px);
-    filter: blur(8px);
-  }
-  to {
-    opacity: 1;
-    transform: none;
-    filter: none;
-  }
-}
-
-/* Buttons: 12px corners (apple.com), 44px targets. */
-.primary,
-.secondary {
+.quiet a,
+.quiet button {
   display: inline-flex;
   align-items: center;
-  gap: 8px;
   min-height: 44px;
-  padding: 0 20px;
-  border-radius: var(--radius-button);
-  font-size: 17px;
-  font-weight: 500;
-  letter-spacing: -0.015em;
-  text-decoration: none;
-  transition:
-    background-color var(--duration-fast) var(--ease-out),
-    transform var(--duration-fast) var(--ease-out);
-}
-
-.primary {
-  background: var(--color-primary-fill);
-  color: var(--color-primary-foreground);
-}
-
-.primary:hover {
-  background: var(--color-primary-hover);
-}
-
-.primary svg {
-  transition: transform var(--duration-normal) var(--ease-out);
-}
-
-.primary:hover svg {
-  transform: translateX(3px);
-}
-
-/* Secondary: a tinted glass button, the Apple "plain" style. */
-.secondary {
-  background: var(--glass-fill);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  box-shadow: var(--shadow-glass);
-  color: var(--color-primary);
-}
-
-.secondary:hover {
-  background: var(--glass-fill-strong);
-}
-
-.primary:active,
-.secondary:active {
-  transform: scale(0.97);
-}
-
-.alsoLinks {
-  margin: 20px 0 0;
-  font-size: 15px;
-  color: var(--color-text-secondary);
-}
-
-.alsoLinks a,
-.inlineLink {
-  padding: 0;
+  padding: 0 12px;
   border: 0;
   background: none;
-  color: var(--color-primary);
+  color: var(--color-text-primary);
   font: inherit;
   letter-spacing: inherit;
-  text-decoration: none;
+  text-decoration: underline transparent;
+  text-underline-offset: 4px;
   cursor: pointer;
+  transition: text-decoration-color var(--duration-normal) var(--ease-out);
 }
 
-.alsoLinks a:hover,
-.inlineLink:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+.quiet a:hover,
+.quiet button:hover {
+  text-decoration-color: currentColor;
 }
 
-/*
- * Stage: a tall section whose child sticks while the board tilts up from the page and scales
- * to full size, then the caption fades in. --p is the scroll progress through the section.
- */
-.stage {
-  --p: 1;
-  position: relative;
-  width: 100%;
-  max-width: 1240px;
-  margin: clamp(40px, 6vw, 72px) auto 0;
-  padding-inline: clamp(16px, 4vw, 22px);
-}
-
-.stageSticky {
-  perspective: 1800px;
-}
-
-.heroVisual {
+/* Out of the flow, so a long message can't push the hero around. */
+.quiet .fileError {
+  position: absolute;
+  top: 100%;
+  width: max-content;
+  max-width: 100%;
   margin: 0;
-  transform-origin: 50% 0;
-  transform:
-    rotateX(calc((1 - var(--p)) * 28deg)) scale(calc(0.86 + var(--p) * 0.14))
-    translateY(calc((1 - var(--p)) * 40px));
-  will-change: transform;
-}
-
-.heroVisual img {
-  display: block;
-  width: 100%;
-  height: auto;
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-glass), var(--shadow-overlay);
-}
-
-.stageCaption {
-  max-width: 52ch;
-  margin: 24px auto 0;
-  font-size: clamp(17px, 1.6vw, 21px);
-  font-weight: 500;
-  letter-spacing: -0.015em;
-  text-align: center;
-  color: var(--color-text-secondary);
-  opacity: clamp(0, calc((var(--p) - 0.7) * 4), 1);
-}
-
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  .stage {
-    --p: 0;
-  }
-
-  /* Pin only where there's room: on wide screens the board sticks while it flattens. */
-  @media (min-width: 768px) {
-    .stage {
-      height: 175vh;
-    }
-
-    .stageSticky {
-      position: sticky;
-      top: 72px;
-    }
-  }
-}
-
-/* Sections */
-.section {
-  margin-top: clamp(96px, 14vw, 168px);
-}
-
-.sectionTitle {
-  margin: 0;
-  font-size: clamp(32px, 5vw, 56px);
-  font-weight: 600;
-  line-height: 1.07;
-  letter-spacing: -0.04em;
-}
-
-.sectionLede {
-  max-width: 48ch;
-  margin: 12px 0 0;
-  font-size: clamp(17px, 1.6vw, 21px);
-  line-height: 1.4;
-  letter-spacing: -0.015em;
-  color: var(--color-text-secondary);
-}
-
-.sectionLink {
-  margin: 24px 0 0;
-  font-size: 17px;
-}
-
-.sectionLink a {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  color: var(--color-primary);
-  text-decoration: none;
-}
-
-.sectionLink a:hover {
-  text-decoration: underline;
-  text-underline-offset: 3px;
-}
-
-/* How it works: a numbered sequence. Each utterance lights up word by word as it passes. */
-.steps {
-  margin: 40px 0 0;
-  padding: 0;
-  list-style: none;
-}
-
-.step {
-  display: grid;
-  gap: 12px 40px;
-  padding-block: clamp(28px, 4vw, 44px);
-  border-top: 1px solid var(--color-border-default);
-}
-
-.stepNumber {
-  font: 500 13px/1.6 var(--font-mono);
-  color: var(--color-primary);
-}
-
-.utterance {
-  --p: 1;
-  margin: 0;
-  font-size: clamp(26px, 3.6vw, 44px);
-  font-weight: 600;
-  line-height: 1.15;
-  letter-spacing: -0.035em;
-}
-
-/* Word w of n is lit when p·(n+2) passes w: muted → ink, AA at every step. */
-.utterance [data-words] > span {
-  color: color-mix(
-    in srgb,
-    var(--color-text-primary) calc(clamp(0, var(--p) * (var(--n) + 2) - var(--i), 1) * 100%),
-    var(--color-text-muted)
-  );
-}
-
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  .utterance {
-    --p: 0;
-  }
-}
-
-.stepTitle {
-  margin: 0 0 4px;
-  font-size: 17px;
-  font-weight: 600;
-}
-
-.stepBody {
-  max-width: 44ch;
-  margin: 0;
-  font-size: 17px;
-  color: var(--color-text-secondary);
-}
-
-@media (min-width: 900px) {
-  .step {
-    grid-template-columns: 40px minmax(0, 1.4fr) minmax(0, 1fr);
-    align-items: baseline;
-  }
-}
-
-/* Measured: real numbers on white panels, SF Pro Display with tabular figures. */
-.measured {
-  display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
-  gap: 16px;
-  margin: 40px 0 0;
-}
-
-.metric {
-  display: flex;
-  flex-direction: column-reverse;
-  justify-content: flex-end;
-  gap: 10px;
-  padding: 28px 24px;
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-raised);
-}
-
-.metric dd {
-  margin: 0;
-  color: var(--color-primary);
-  font-size: clamp(34px, 3.8vw, 46px);
-  font-weight: 600;
-  line-height: 1;
-  letter-spacing: -0.04em;
-  font-variant-numeric: tabular-nums;
-  white-space: nowrap;
-}
-
-.metric dt {
-  max-width: 26ch;
-  font-size: 15px;
-  color: var(--color-text-secondary);
-}
-
-/* Templates and recent boards: an inset grouped list (iOS Settings), chevrons on the right. */
-.templates,
-.list {
-  margin: 32px 0 0;
-  padding: 0;
-  overflow: hidden;
-  list-style: none;
-  border-radius: var(--radius-lg);
-  background: var(--color-surface);
-  box-shadow: var(--shadow-raised);
-}
-
-.templates li + li .template,
-.list .row + .row {
-  box-shadow: inset 0 1px 0 var(--color-border-subtle);
-}
-
-.template {
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) auto;
-  gap: 2px 24px;
-  align-items: center;
-  padding: 16px 20px;
-  color: var(--color-text-primary);
-  text-decoration: none;
-  transition: background-color var(--duration-fast) var(--ease-out);
-}
-
-.template:hover {
-  background: var(--color-surface-sunken);
-}
-
-.templateName {
-  font-weight: 600;
-}
-
-.templateDesc {
-  grid-column: 1;
-  font-size: 15px;
-  color: var(--color-text-secondary);
-}
-
-.templateArrow {
-  grid-column: 2;
-  grid-row: 1 / span 2;
-  color: var(--color-text-muted);
-  transition: transform var(--duration-normal) var(--ease-out);
-}
-
-.template:hover .templateArrow {
-  transform: translateX(3px);
-}
-
-@media (min-width: 768px) {
-  .template {
-    grid-template-columns: 240px minmax(0, 1fr) auto;
-  }
-
-  .templateDesc {
-    grid-column: 2;
-  }
-
-  .templateArrow {
-    grid-column: 3;
-    grid-row: 1;
-  }
-}
-
-.muted {
-  color: var(--color-text-secondary);
-  font-size: 15px;
-}
-
-.banner {
-  padding: 10px 14px;
+  padding: 6px 14px;
   border-radius: var(--radius-md);
-  background: var(--color-primary-subtle);
+  background: var(--color-surface);
+  box-shadow: var(--shadow-raised);
+  white-space: normal;
 }
 
-.row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  padding-right: 12px;
+.sheetPhone {
+  display: none;
 }
 
-.rowLink {
-  display: grid;
-  flex: 1;
-  gap: 2px;
-  padding: 16px 20px;
-  color: var(--color-text-primary);
-  text-decoration: none;
+@media (min-width: 1536px) {
+  .hero {
+    min-height: 710px;
+  }
+
+  .copy {
+    bottom: 410px;
+  }
 }
 
-.rowLink:hover .rowName {
-  text-decoration: underline;
-  text-underline-offset: 3px;
+@media (max-width: 1279px) {
+  .cloudLeft {
+    left: -110px;
+    width: 250px;
+  }
+
+  .cloudRight {
+    top: 70px;
+    right: -120px;
+    width: 250px;
+  }
 }
 
-.rowName {
-  font-weight: 600;
+@media (max-width: 1023px) {
+  .cloudLeft {
+    top: 372px;
+    left: -130px;
+  }
+
+  .title {
+    font-size: 58px;
+  }
+}
+
+/* Short windows: the paper sinks a little so it stays clear of the words. */
+@media (min-width: 768px) and (max-height: 800px) {
+  .collage {
+    bottom: -64px;
+  }
+
+  .title {
+    font-size: 58px;
+  }
+}
+
+@media (max-width: 767px) {
+  .hero {
+    width: calc(100% - 32px);
+    height: 92svh;
+    min-height: 700px;
+    max-height: 780px;
+    margin-top: -60px;
+  }
+
+  .outline,
+  .sheetPage,
+  .sheetPeri,
+  .sheetInk,
+  .sheetGrey,
+  .sheetButter {
+    display: none;
+  }
+
+  .collage {
+    top: 360px;
+    height: auto;
+  }
+
+  .cloudLeft {
+    top: auto;
+    bottom: -60px;
+    left: -110px;
+    width: 240px;
+  }
+
+  .cloudRight {
+    top: -40px;
+    right: -120px;
+    width: 230px;
+  }
+
+  /* Hangs from the window, not the card, so it stays clear of the links on any height. */
+  .sheetPhone {
+    top: 0;
+    left: 50%;
+    display: block;
+    width: max(100%, 358px);
+    aspect-ratio: 358 / 420;
+    background-image: var(--phone);
+    translate: -50% 0;
+  }
+
+  .copy {
+    inset: 96px 12px auto;
+  }
+
+  .title {
+    font-size: 44px;
+  }
+
+  .title > span > span {
+    display: block;
+  }
+
+  .glass {
+    margin-top: 26px;
+  }
+
+  .quiet {
+    margin-top: 6px;
+    font-size: 13.5px;
+    flex-wrap: nowrap;
+    white-space: nowrap;
+  }
+
+  .quiet a,
+  .quiet button {
+    padding: 0 clamp(3px, 1.5vw, 7px);
+  }
+}
+
+/* The sheets settle once. Without this block everything is simply in place. */
+@media (prefers-reduced-motion: no-preference) {
+  .collage > div {
+    animation: settle 900ms var(--ease-emphasized) both;
+  }
+
+  .cloudLeft,
+  .cloudRight {
+    animation: drift 24s ease-in-out infinite alternate;
+  }
+
+  .cloudRight {
+    animation-direction: alternate-reverse;
+  }
+}
+
+@keyframes settle {
+  from {
+    transform: translateY(18px);
+  }
+}
+
+@keyframes drift {
+  to {
+    transform: translateX(14px);
+  }
 }
 
 .fileError {
@@ -479,86 +438,4 @@
   margin-top: 8px;
   font-size: 15px;
   color: var(--color-state-saturated);
-}
-
-/* Small text actions inside list rows (Delete on a recent board). */
-.ghost {
-  min-height: 36px;
-  padding: 6px 12px;
-  border: 0;
-  border-radius: var(--radius-sm);
-  background: transparent;
-  color: var(--color-state-saturated);
-  font: inherit;
-  font-size: 15px;
-  cursor: pointer;
-  transition: background-color var(--duration-fast) var(--ease-out);
-}
-
-.ghost:hover {
-  background: var(--color-surface-sunken);
-}
-
-/* Closing call to action. */
-.closing {
-  margin-top: clamp(96px, 14vw, 168px);
-  text-align: center;
-}
-
-.closingTitle {
-  max-width: 18ch;
-  margin: 0 auto 32px;
-  font-size: clamp(32px, 5vw, 56px);
-  font-weight: 600;
-  line-height: 1.07;
-  letter-spacing: -0.04em;
-}
-
-/* Inner pages that share the home shell (interview picker). */
-.pageMain {
-  flex: 1;
-  padding-block: clamp(40px, 7vw, 80px) clamp(64px, 10vw, 120px);
-}
-
-.pageTitle {
-  margin: 0;
-  font-size: clamp(36px, 5.5vw, 64px);
-  font-weight: 600;
-  line-height: 1.06;
-  letter-spacing: -0.04em;
-}
-
-.pageLede {
-  max-width: 52ch;
-  margin: 16px 0 40px;
-  font-size: clamp(17px, 1.6vw, 21px);
-  line-height: 1.45;
-  letter-spacing: -0.015em;
-  color: var(--color-text-secondary);
-}
-
-@media (prefers-reduced-motion: reduce) {
-  .titleFirst,
-  .titleRest,
-  .lede,
-  .hero .actions,
-  .alsoLinks {
-    animation: none;
-  }
-
-  .primary,
-  .secondary,
-  .template,
-  .templateArrow,
-  .ghost,
-  .primary svg {
-    transition: none;
-  }
-
-  .primary:active,
-  .secondary:active,
-  .primary:hover svg,
-  .template:hover .templateArrow {
-    transform: none;
-  }
 }

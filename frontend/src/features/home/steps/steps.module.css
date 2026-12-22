@@ -1,0 +1,307 @@
+/*
+ * "Say it. Load it. Break it.": three sheets of paper that pile up while the page scrolls.
+ * Raw colours live only in the --collage-* declarations below. The torn top edge is an image that
+ * fades into a plain CSS face, so a sheet can take any height.
+ */
+.section {
+  --collage-peri: #a9b9f1;
+  --collage-butter: #fae08e;
+  --collage-graph: #fbfbf9;
+  --collage-rule: rgb(107 148 61 / 0.16);
+  --collage-grid: rgb(158 189 235 / 0.42);
+  --collage-ink: #14182b;
+  --collage-peri-ink: #14182b;
+  --collage-red: #c4283a;
+  --collage-marker: #7d95e6;
+  --collage-shade: rgb(26 41 77 / 0.16);
+  --peri: url("/home/steps/peri-light.webp");
+  --butter: url("/home/steps/butter-light.webp");
+  --graph: url("/home/steps/graph-light.webp");
+  --day: inline;
+  --night: none;
+  --stone: url("/home/steps/stone-light.webp");
+  --green: url("/home/steps/green-light.webp");
+  --sky: url("/home/steps/sky-light.webp");
+
+  width: 100%;
+  overflow-x: clip;
+  padding: clamp(72px, 11vw, 150px) clamp(16px, 4vw, 40px);
+}
+
+:global(:root[data-theme="dark"]) .section {
+  --collage-peri: #44549f;
+  --collage-butter: #bfa871;
+  --collage-graph: #a7b1d3;
+  --collage-rule: rgb(97 112 77 / 0.16);
+  --collage-grid: rgb(92 107 158 / 0.3);
+  --collage-peri-ink: #f6f0e6;
+  --collage-red: #a3142a;
+  --collage-marker: #6377c4;
+  --collage-shade: rgb(3 5 15 / 0.45);
+  --peri: url("/home/steps/peri-dark.webp");
+  --butter: url("/home/steps/butter-dark.webp");
+  --graph: url("/home/steps/graph-dark.webp");
+  --day: none;
+  --night: inline;
+  --stone: url("/home/steps/stone-dark.webp");
+  --green: url("/home/steps/green-dark.webp");
+  --sky: url("/home/steps/sky-dark.webp");
+}
+
+.heading {
+  margin: 0;
+  font: 400 2.875rem/3.5rem var(--font-serif);
+  font-variation-settings: var(--serif-opsz);
+  letter-spacing: -0.03em;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--color-text-primary);
+}
+
+.lede {
+  max-width: 34em;
+  margin: 16px auto 0;
+  font-size: 1.125rem;
+  line-height: 1.6;
+  text-align: center;
+  text-wrap: balance;
+  color: var(--color-text-secondary);
+}
+
+.defs {
+  position: absolute;
+}
+
+/* Inherited values, because selectors cannot see the theme from inside an SVG <use>. */
+.day {
+  display: var(--day);
+}
+
+.night {
+  display: var(--night);
+}
+
+.pile {
+  max-width: 1120px;
+  margin: clamp(48px, 6vw, 80px) auto 0;
+  padding: 0;
+  list-style: none;
+}
+
+.sheet {
+  --step: 28px;
+  --ink: var(--collage-ink);
+  view-timeline: --sheet;
+}
+
+.sheet + .sheet {
+  margin-top: 40px;
+}
+
+.peri {
+  --ink: var(--collage-peri-ink);
+  --edge: var(--peri);
+  --piece: var(--stone);
+  --face: var(--collage-peri);
+  --turn: -1.1deg;
+}
+
+.butter {
+  --i: 1;
+  --edge: var(--butter);
+  --piece: var(--green);
+  --face: var(--collage-butter);
+  --lines: repeating-linear-gradient(179deg, transparent 0 39px, var(--collage-rule) 39.5px 40.5px, transparent 41px);
+  --turn: 0.8deg;
+}
+
+.graph {
+  --i: 2;
+  --edge: var(--graph);
+  --piece: var(--sky);
+  --face: var(--collage-graph);
+  /* 8px + the face's 40px offset lands on the 24px grid drawn into the edge image. */
+  --lines:
+    linear-gradient(var(--collage-grid) 1px, transparent 1px) 0 7px / 24px 24px,
+    linear-gradient(90deg, var(--collage-grid) 1px, transparent 1px) 0 0 / 24px 24px;
+  --turn: -0.5deg;
+}
+
+.tilt {
+  position: relative;
+  display: grid;
+  gap: 24px;
+  align-items: center;
+  padding: 72px clamp(24px, 6vw, 72px) 40px;
+  color: var(--ink);
+  rotate: var(--turn);
+  filter: drop-shadow(0 2px 3px var(--collage-shade)) drop-shadow(0 14px 22px var(--collage-shade));
+}
+
+.tilt::before,
+.tilt::after {
+  content: "";
+  position: absolute;
+  z-index: -1;
+  inset: 40px 0 0;
+  background: url("/home/paper-grain.webp") 0 0 / 240px, var(--piece) 100% 100% / min(620px, 100%) auto no-repeat, var(--lines, none), var(--face);
+}
+
+.tilt::after {
+  inset: 0 0 auto;
+  height: 72px;
+  background: var(--edge) 0 0 / 1200px 72px no-repeat;
+}
+
+.title {
+  margin: 0;
+  font: italic 400 1.5rem/1.3 var(--font-serif);
+}
+
+.utterance {
+  margin: 14px 0 0;
+  font: 400 clamp(2.125rem, 4.6vw, 3.625rem) / 1.08 var(--font-serif);
+  font-variation-settings: var(--serif-opsz);
+  letter-spacing: -0.03em;
+  text-indent: -0.39em;
+  text-wrap: balance;
+}
+
+.body {
+  max-width: 27em;
+  margin: 22px 0 0;
+  font-size: 1.0625rem;
+  line-height: 1.6;
+  text-wrap: pretty;
+}
+
+.drawing {
+  display: block;
+  width: 100%;
+  overflow: visible;
+  font: 500 15px var(--font-sans);
+  fill: var(--ink);
+}
+
+.slip {
+  text-anchor: middle;
+  fill: var(--collage-ink);
+}
+
+.figure {
+  font: 400 15px "Schibsted Grotesk", "Source Serif 4", var(--font-sans);
+}
+
+.pen,
+.track,
+.marker {
+  fill: none;
+  stroke: var(--ink);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.track {
+  stroke: var(--collage-ink);
+  stroke-width: 1;
+  opacity: 0.25;
+}
+
+.marker {
+  stroke: var(--collage-marker);
+  stroke-width: 6;
+  stroke-linecap: butt;
+}
+
+.red {
+  stroke: var(--collage-red);
+  stroke-width: 2.25;
+}
+
+.figure.over {
+  fill: var(--collage-red);
+}
+
+.marker.over {
+  stroke: var(--collage-red);
+}
+
+.gone {
+  stroke-dasharray: 2 7;
+  opacity: 0.6;
+}
+
+.dead {
+  opacity: 0.6;
+}
+
+@media (min-width: 56em) {
+  .tilt {
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1.08fr);
+    gap: 48px;
+    min-height: 32rem;
+    padding-top: 80px;
+  }
+
+  .drawing {
+    max-height: 24rem;
+  }
+}
+
+/* Pile up only where a whole sheet fits under the header; otherwise the sheets simply follow each other. */
+@media (min-width: 56em) and (min-height: 43em) {
+  .sheet {
+    position: sticky;
+    top: calc(92px + var(--i, 0) * var(--step));
+    /* Keeps the visible edges apart when the pile leaves the screen together. */
+    margin-bottom: calc((2 - var(--i, 0)) * var(--step));
+  }
+
+  .sheet + .sheet {
+    margin-top: 16vh;
+  }
+}
+
+@media (min-width: 56em) and (min-height: 49em) {
+  .sheet {
+    --step: 40px;
+  }
+
+  .tilt {
+    min-height: 35rem;
+  }
+
+  .drawing {
+    max-height: none;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @supports (animation-timeline: view()) {
+    .tilt {
+      animation: settle linear both;
+      animation-timeline: --sheet;
+      animation-range: entry 0% entry 100%;
+    }
+
+    .draw {
+      stroke-dasharray: 1;
+      animation: draw linear both;
+      animation-timeline: --sheet;
+      animation-range: entry 55% entry 100%;
+    }
+  }
+}
+
+@keyframes settle {
+  from {
+    rotate: calc(var(--turn) * -2.5);
+  }
+}
+
+@keyframes draw {
+  from {
+    stroke-dashoffset: 1;
+  }
+}

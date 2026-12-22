@@ -70,6 +70,7 @@ describe.each<[string, () => BoardRepository]>([
     const list = await repo.listBoards();
     expect(list.map((s) => s.name)).toEqual(["New", "Old"]);
     expect(list[0]!.nodeCount).toBe(7);
+    expect(list[0]!.graph.nodes).toHaveLength(7);
   });
 
   it("rejects invalid boards on save", async () => {

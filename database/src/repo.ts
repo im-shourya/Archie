@@ -40,7 +40,7 @@ interface ArchieDB extends DBSchema {
 }
 
 function summarize(board: Board): BoardSummary {
-  return { id: board.id, name: board.name, nodeCount: board.graph.nodes.length, updatedAt: board.updatedAt };
+  return { id: board.id, name: board.name, nodeCount: board.graph.nodes.length, graph: board.graph, updatedAt: board.updatedAt };
 }
 
 function warnCorrupt(what: string, id: unknown): void {

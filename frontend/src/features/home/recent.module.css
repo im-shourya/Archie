@@ -1,0 +1,317 @@
+/* Only the --collage-* declarations hold raw colours (tests/contracts/design-tokens.test.ts). */
+.section {
+  --collage-sheet: #fffefb;
+  --collage-ink: #14182b;
+  --collage-rule: rgb(36 88 184 / 0.2);
+  --collage-shade: rgb(26 41 77 / 0.18);
+  --collage-fold: rgb(26 41 77 / 0.14);
+  --collage-press: rgb(20 24 43 / 0.1);
+  /* The sheet stays pale in both themes, so the box colours do too. */
+  --collage-users: #d8d3cc;
+  --collage-edge: #cdb6f6;
+  --collage-compute: #a9bdf2;
+  --collage-data: #9fdcbc;
+  --collage-async: #f5da72;
+  --face-peri: url("/home/numbers/accuracy-light.webp");
+  --face-green: url("/home/templates/green-light.webp");
+  --face-sky: url("/home/templates/sky-light.webp");
+  /* Flat butter: its template art is ruled, and a rule would strike through the small text. */
+  --collage-butter: #fae08e;
+  --face-butter: linear-gradient(var(--collage-butter), var(--collage-butter));
+  width: 100%;
+  max-width: 1120px;
+  margin: 0 auto;
+  padding: 96px 20px 0;
+  text-align: center;
+  color: var(--color-text-primary);
+}
+
+:global(:root[data-theme="dark"]) .section {
+  --collage-sheet: #cdd5ee;
+  --collage-shade: rgb(2 5 20 / 0.45);
+  --collage-fold: rgb(2 5 20 / 0.3);
+  --collage-press: rgb(246 240 230 / 0.16);
+  --face-peri: url("/home/numbers/accuracy-dark.webp");
+  --face-green: url("/home/templates/green-dark.webp");
+  --face-sky: url("/home/templates/sky-dark.webp");
+  /* Flat butter: its template art is ruled, and a rule would strike through the small text. */
+  --collage-butter: #bfa871;
+  --face-butter: linear-gradient(var(--collage-butter), var(--collage-butter));
+}
+
+/* Butter paper stays pale in the dark, so it keeps the dark ink. */
+:global(:root[data-theme="dark"]) .card {
+  --ink: var(--color-text-primary);
+}
+
+:global(:root[data-theme="dark"]) .card:nth-child(4n) {
+  --ink: var(--collage-ink);
+  --collage-press: rgb(20 24 43 / 0.12);
+}
+
+.heading {
+  margin: 0;
+  font-family: var(--font-serif, Georgia, serif);
+  font-size: 46px;
+  font-weight: 400;
+  line-height: 56px;
+  letter-spacing: -1.38px;
+  text-wrap: balance;
+}
+
+.note {
+  margin: 12px 0 0;
+  font-size: 15px;
+  color: var(--color-text-secondary);
+}
+
+.cards {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: center;
+  gap: 32px 24px;
+  margin: 48px 0 0;
+  padding: 0;
+  list-style: none;
+  text-align: left;
+}
+
+.card {
+  --face: var(--face-peri);
+  --ink: var(--collage-ink);
+  position: relative;
+  display: block;
+  flex: 0 0 calc((100% - 48px) / 3);
+  min-width: 0;
+}
+
+.card:nth-child(4n + 2) { --face: var(--face-green); }
+.card:nth-child(4n + 3) { --face: var(--face-sky); }
+.card:nth-child(4n) { --face: var(--face-butter); }
+
+.link {
+  display: block;
+  border-radius: 16px;
+  color: var(--ink);
+  text-decoration: none;
+}
+
+/*
+ * Back to front: the back panel and its tab, the sheet, then the pocket. The pocket's top edge
+ * steps down like the flap of a node card on the board.
+ */
+.folder {
+  position: relative;
+  display: block;
+  height: 276px;
+  isolation: isolate;
+  filter: drop-shadow(0 2px 3px var(--collage-shade)) drop-shadow(0 12px 16px var(--collage-shade));
+}
+
+.back,
+.back::before,
+.pocket,
+.front::before {
+  background:
+    url("/home/paper-grain.webp") 0 0 / 240px,
+    var(--face) 0 0 / 720px auto;
+  background-blend-mode: soft-light, normal;
+}
+
+.back,
+.back::before {
+  background:
+    linear-gradient(var(--collage-fold), var(--collage-fold)),
+    var(--face) 0 0 / 720px auto;
+}
+
+.back {
+  position: absolute;
+  inset: 34px 0 0;
+  border-radius: 0 14px 16px 16px;
+}
+
+.back::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  width: 132px;
+  height: 16px;
+  clip-path: path("M0 16V10Q0 0 10 0H108C120 0 118 16 132 16Z");
+}
+
+.sheet {
+  position: absolute;
+  inset: 48px 18px auto;
+  display: block;
+  height: 180px;
+  padding: 10px 14px;
+  border-radius: 8px;
+  background: var(--collage-sheet);
+  box-shadow: 0 -1px 4px var(--collage-shade);
+  transition: transform 220ms ease-out;
+}
+
+.blank {
+  background:
+    repeating-linear-gradient(transparent 0 21px, var(--collage-rule) 21px 22px),
+    var(--collage-sheet);
+}
+
+.link:hover .sheet,
+.link:focus-visible .sheet {
+  transform: translateY(-34px);
+}
+
+.drawing {
+  display: block;
+  width: 100%;
+  height: 118px;
+}
+
+.edge {
+  fill: none;
+  stroke: var(--collage-ink);
+  stroke-width: 1.1;
+  stroke-linecap: round;
+}
+
+.box {
+  --fill: var(--collage-compute);
+  fill: var(--fill);
+  stroke: var(--collage-ink);
+  stroke-width: 1;
+  stroke-linejoin: round;
+}
+
+.box[data-family="users"],
+.box[data-family="outside"] { --fill: var(--collage-users); }
+.box[data-family="edge"] { --fill: var(--collage-edge); }
+.box[data-family="data"] { --fill: var(--collage-data); }
+.box[data-family="async"] { --fill: var(--collage-async); }
+
+.front {
+  position: absolute;
+  inset: auto 0 0;
+  display: block;
+  filter: drop-shadow(0 -1px 2px var(--collage-shade));
+}
+
+/* The raised left lip of the pocket. */
+.front::before {
+  content: "";
+  position: absolute;
+  bottom: 100%;
+  left: 0;
+  width: 150px;
+  height: 22px;
+  clip-path: path("M0 22V10Q0 0 10 0H112C128 0 132 22 150 22Z");
+}
+
+.pocket {
+  display: flex;
+  flex-direction: column;
+  justify-content: flex-end;
+  height: 112px;
+  padding: 0 18px 8px;
+  border-radius: 0 14px 16px 16px;
+  background-position:
+    0 0,
+    0 -22px;
+}
+
+.name {
+  display: -webkit-box;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  overflow-wrap: anywhere;
+  font-family: var(--font-serif);
+  font-size: 22px;
+  line-height: 1.2;
+}
+
+/* As tall as the Delete button beside it, which the padding keeps clear. */
+.details {
+  display: flex;
+  align-items: center;
+  min-height: 44px;
+  padding-right: 44px;
+  font-size: 13px;
+}
+
+.delete {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--ink);
+  cursor: pointer;
+}
+
+.delete:hover {
+  background: var(--collage-press);
+}
+
+.empty {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 12px;
+  margin-top: 40px;
+}
+
+.empty .card {
+  flex: none;
+  width: min(280px, 100%);
+}
+
+.empty .folder {
+  height: 200px;
+}
+
+.empty .sheet {
+  height: 120px;
+}
+
+@media (max-width: 900px) {
+  .card {
+    flex-basis: calc((100% - 24px) / 2);
+  }
+}
+
+@media (max-width: 600px) {
+  .card {
+    flex-basis: min(100%, 380px);
+  }
+}
+
+@media (max-width: 420px) {
+  .heading {
+    font-size: 36px;
+    line-height: 44px;
+    letter-spacing: -1px;
+  }
+}
+
+/* No hover to wait for, or no motion wanted: the sheet rests pulled out. */
+@media (hover: none) {
+  .cards .sheet {
+    transform: translateY(-28px);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .cards .sheet {
+    transform: translateY(-34px);
+    transition: none;
+  }
+}
