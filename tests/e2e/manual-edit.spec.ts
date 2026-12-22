@@ -83,7 +83,7 @@ test("the Add menu works by keyboard", async ({ page, isMobile }) => {
 
 for (const scheme of ["light", "dark"] as const) {
   test(`axe: Add menu and the Connect form, ${scheme}`, async ({ page, isMobile }) => {
-    await page.emulateMedia({ colorScheme: scheme });
+    await page.addInitScript((theme) => localStorage.setItem("archie.theme", theme), scheme);
     await emptyBoard(page);
     await add(page, "Service");
     await add(page, "Cache");

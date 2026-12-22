@@ -1,5 +1,6 @@
 "use client";
 
+import dynamic from "next/dynamic";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useReactFlow } from "@xyflow/react";
 import { Cloud, Lightning, Microphone, Waveform } from "@phosphor-icons/react/dist/ssr";
@@ -8,15 +9,17 @@ import { getRepository } from "@archie/database";
 import { isTyping } from "@/lib/keyboard";
 import { useFit } from "../board/useFit";
 import { conversationContext, recentNodeIds, useBoardStore } from "../store/board.store";
-import { AccessCodeDialog } from "./AccessCodeDialog";
 import { AnswerCard } from "./AnswerCard";
 import { ClarifyChips } from "./ClarifyChips";
 import { ConfirmDialog } from "./ConfirmDialog";
 import { DegradedBanner } from "./DegradedBanner";
-import { MicButton } from "./MicButton";
+import { MicButton, VoiceLine } from "./MicButton";
 import styles from "./commandbar.module.css";
 import { useCommand, type AiOutcome } from "./useCommand";
 import { speechErrorMessage, useSpeech } from "./useSpeech";
+
+// Loads only when the server asks for a code, not with the board (NFR-015).
+const AccessCodeDialog = dynamic(() => import("./AccessCodeDialog").then((m) => m.AccessCodeDialog));
 
 /** Hands-free submits once dictation has been still this long (docs/03 · F-01). */
 export const SETTLE_MS = 1200;
@@ -420,6 +423,7 @@ export function CommandBar() {
         ) : (
           <Microphone className={styles.mic} size={18} aria-hidden />
         )}
+        {speech.listening && <VoiceLine />}
         <textarea
           ref={inputRef}
           className={styles.input}
