@@ -70,7 +70,7 @@ Archie is a system-design board you talk to. You describe changes out loud ("fiv
 |-------|---------|--------|
 | 4 | AI tier: full descriptions ("users hit two load balancers…"), clarifying questions, confirmations, grounded answers ([plan](docs/32-phase-4-plan.md)) | ✅ Done (#7) |
 | 5 | Design pass: Inspector, phone layout, mic fallback, access-code dialog, accessibility gate ([plan](docs/33-phase-5-plan.md)) | ✅ Done |
-| 6 | Interview mode with simulator-checked SLOs and a scorecard, design review, SPOF scan, `/design` style guide ([plan](docs/34-phase-6-plan.md)) | ✅ Done |
+| 6 | Interview mode with simulator-checked SLOs and a scorecard, design review, SPOF scan ([plan](docs/34-phase-6-plan.md)) | ✅ Done |
 | 7 | 92 eval cases, `/evals`, share links, exports and Open file, replay, deployment on Render ([plan](docs/35-phase-7-plan.md)) | ✅ Done (#12) |
 | 1.1 | Apple-inspired redesign, manual editing (Add ▾, canvas connect), legal pages | ✅ Done (#16–#21) |
 | 1.2 | Chat tab with conversation memory, node shapes by family, brand logos ([ADR-019/020](docs/30-architecture-decisions.md)) | ✅ Done (#22) |
@@ -202,7 +202,7 @@ Start with the [overview](docs/00-overview.md). Product: [idea](docs/01-idea.md)
 
 ## Contributing, security, license
 
-See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md). Changes are tracked in [CHANGELOG.md](CHANGELOG.md).
+See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 
 Privacy, terms, third-party services and accessibility: [docs/legal](docs/legal/README.md), also on the site at `/legal`. In short: no accounts, cookies or tracking; boards stay in your browser; AI features send your command and board to the AI provider.
 

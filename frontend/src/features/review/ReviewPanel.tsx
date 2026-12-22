@@ -158,8 +158,8 @@ export function ReviewPanel({ graph, problem }: { graph: Graph; problem: Problem
   );
 }
 
-/** One finding (docs/design §5.7). Exported for the /design style guide. */
-export function FindingCard({
+/** One finding (docs/design §5.7). */
+function FindingCard({
   finding: f,
   labelOf,
   onApply,

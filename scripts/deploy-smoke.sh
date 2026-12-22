@@ -16,7 +16,7 @@ echo "$health" | grep -q '"ok":true' || fail "health is not ok"
 echo "$health" | grep -q '"llm":"configured"' || fail "no AI key configured"
 echo "$health" | grep -q '"version":"dev"' && fail "the deployment doesn't report its commit"
 
-for path in / /interview /design /evals /b/new /s /robots.txt /sitemap.xml; do
+for path in / /interview /evals /b/new /s /robots.txt /sitemap.xml; do
   code=$(curl -s -o /dev/null -w '%{http_code}' "$BASE$path")
   [ "$code" = "200" ] || fail "$path returned $code"
   echo "$path → $code"

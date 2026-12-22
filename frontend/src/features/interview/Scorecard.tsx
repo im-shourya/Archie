@@ -21,8 +21,8 @@ const DIMENSION_LABEL: Record<RubricItem["dimension"], string> = {
   communication: "Communication",
 };
 
-/** A 1–5 rubric meter (docs/design §5.6). Exported for the /design style guide. */
-export function RubricBar({ item }: { item: RubricItem }) {
+/** A 1–5 rubric meter (docs/design §5.6). */
+function RubricBar({ item }: { item: RubricItem }) {
   return (
     <span
       className={styles.bar}
