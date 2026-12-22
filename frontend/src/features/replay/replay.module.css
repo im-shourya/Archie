@@ -6,7 +6,7 @@
 
 .position {
   margin-left: auto;
-  font-family: var(--font-mono), monospace;
+  font-family: "Schibsted Grotesk", "Source Serif 4", var(--font-sans);
   font-size: 13px;
   font-variant-numeric: tabular-nums;
   color: var(--color-text-secondary);
@@ -19,14 +19,14 @@
 }
 
 .status {
-  margin: 0 0 12px;
-  font-size: 14px;
+  margin: 0 0 16px;
+  font-size: 15px;
 }
 
 .note {
   margin: 0 0 12px;
   padding: 8px 10px;
-  border-left: 3px solid var(--color-state-warm);
+  border-left: 3px solid var(--color-border-strong);
   background: var(--color-surface-sunken);
   font-size: 13px;
   line-height: 1.45;
@@ -43,11 +43,12 @@
 .stepButton {
   display: flex;
   gap: 10px;
+  align-items: baseline;
   width: 100%;
-  min-height: 36px;
-  padding: 6px 8px;
+  min-height: 44px;
+  padding: 6px 10px;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: 12px;
   background: transparent;
   color: inherit;
   font: inherit;
@@ -74,7 +75,7 @@
 .stepIndex {
   flex: none;
   min-width: 2ch;
-  font-family: var(--font-mono), monospace;
+  font-family: "Schibsted Grotesk", "Source Serif 4", var(--font-sans);
   font-variant-numeric: tabular-nums;
   color: var(--color-text-secondary);
 }

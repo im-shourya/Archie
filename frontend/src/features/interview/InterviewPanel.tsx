@@ -91,9 +91,11 @@ const ICON = { pass: CheckCircle, fail: XCircle, na: MinusCircle };
 export function SloChecklist({
   checks,
   pending,
+  icons = ICON,
 }: {
   checks: readonly SloCheck[];
   pending: boolean;
+  icons?: Record<keyof typeof ICON, React.ElementType>;
 }) {
   const setFocus = useBoardStore((s) => s.setFocus);
   return (
@@ -109,7 +111,7 @@ export function SloChecklist({
       <ul className={styles.checkList}>
         {checks.map((c) => {
           const state = c.pass === null ? "na" : c.pass ? "pass" : "fail";
-          const Icon = ICON[state];
+          const Icon = icons[state];
           return (
             <li
               key={c.id}
@@ -122,7 +124,11 @@ export function SloChecklist({
             >
               <Icon size={16} weight="bold" aria-hidden className={styles.checkIcon} />
               <span className={styles.checkLabel}>{c.label}</span>
-              <span className={styles.checkActual} title={c.actual}>
+              <span
+                className={styles.checkActual}
+                title={c.actual}
+                data-words={!/^[<$~]?\d[\d,.]*\s?[%a-z/]*$/i.test(c.actual) || undefined}
+              >
                 {c.actual}
               </span>
             </li>
