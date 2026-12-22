@@ -77,7 +77,7 @@ test.describe("on an editable board", () => {
 
   for (const scheme of ["light", "dark"] as const) {
     test(`axe with a connection selected, ${scheme}`, async ({ page }) => {
-      await page.emulateMedia({ colorScheme: scheme });
+      await page.addInitScript((theme) => localStorage.setItem("archie.theme", theme), scheme);
       await openThreeTier(page);
       await edge(page, "api->redis").click();
       await expect(page.getByRole("button", { name: "Disconnect API → Redis" })).toBeVisible();

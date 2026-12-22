@@ -97,17 +97,21 @@ describe("toSvg", () => {
   it("draws every node and edge, sized to the layout", () => {
     const svg = toSvg(threeTier, layout, simulate(threeTier), "Three-tier");
     expect(svg.match(/<g data-node=/g)).toHaveLength(threeTier.nodes.length);
-    expect(svg.match(/<line /g)).toHaveLength(threeTier.edges.length);
-    for (const n of threeTier.nodes) expect(svg).toContain(`>${n.label}<`);
+    expect(svg.match(/marker-end="url\(#arrow\)"/g)).toHaveLength(threeTier.edges.length);
+    // A long name takes two lines, so its words are checked rather than the whole string.
+    for (const n of threeTier.nodes) {
+      const node = svg.split(`<g data-node="${n.id}">`)[1]!.split("</g>")[0]!;
+      for (const word of n.label.split(" ")) expect(node).toContain(word);
+    }
     expect(svg).toMatch(/^<svg xmlns="http:\/\/www.w3.org\/2000\/svg" width="\d+/);
     expect(svg).toContain("ρ 1.40 · saturated");
   });
 
   it("escapes labels and the title", () => {
-    const g = apply(threeTier, [{ type: "updateNode", id: "api", label: `<script>alert("x")</script>&` }]);
+    const g = apply(threeTier, [{ type: "updateNode", id: "api", label: `<b>"x"</b>&` }]);
     const svg = toSvg(g, layout, simulate(g), `Board "<b>"`);
-    expect(svg).not.toContain("<script>");
-    expect(svg).toContain("&lt;script&gt;alert(&quot;x&quot;)&lt;/script&gt;&amp;");
+    expect(svg).not.toContain("<b>");
+    expect(svg).toContain("&lt;b&gt;&quot;x&quot;&lt;/b&gt;&amp;");
     expect(svg).toContain("<title>Board &quot;&lt;b&gt;&quot;</title>");
   });
 

@@ -2,7 +2,7 @@
 
 import { memo } from "react";
 import { X } from "@phosphor-icons/react/dist/ssr";
-import { BaseEdge, EdgeLabelRenderer, getSmoothStepPath, type Edge, type EdgeProps } from "@xyflow/react";
+import { BaseEdge, EdgeLabelRenderer, getBezierPath, type Edge, type EdgeProps } from "@xyflow/react";
 import { compact } from "@/lib/format";
 import { useBoardStore } from "../store/board.store";
 import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
@@ -38,12 +38,12 @@ export function disconnect(from: string, to: string, fromLabel: string, toLabel:
 
 function TrafficEdgeImpl({ id, source, target, selected, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, markerEnd, data }: EdgeProps<TrafficFlowEdge>) {
   const reduced = usePrefersReducedMotion();
-  const [path, labelX, labelY] = getSmoothStepPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition });
+  const [path, labelX, labelY] = getBezierPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition });
   const rps = data?.rps ?? 0;
   const errorShare = rps > 0 ? (data?.errorRps ?? 0) / rps : 0;
   const count = particleCount(rps);
   const failing = errorShare > 0.01 ? Math.max(1, Math.round(count * errorShare)) : 0;
-  const width = rps > 0 ? Math.min(4, 1 + Math.log10(rps + 1) / 2) : 1;
+  const width = rps > 0 ? Math.min(2.5, 1 + Math.log10(rps + 1) / 4) : 1;
 
   return (
     <>
@@ -66,7 +66,7 @@ function TrafficEdgeImpl({ id, source, target, selected, sourceX, sourceY, targe
           <button
             type="button"
             className={`${styles.edgeDelete} nodrag nopan`}
-            style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY + (rps > 0 ? 20 : 0)}px)` }}
+            style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY + (rps > 0 ? 34 : 0)}px)` }}
             aria-label={`Disconnect ${data.fromLabel} → ${data.toLabel}`}
             title="Disconnect (Delete)"
             onClick={() => disconnect(source, target, data.fromLabel, data.toLabel)}
@@ -80,12 +80,11 @@ function TrafficEdgeImpl({ id, source, target, selected, sourceX, sourceY, targe
           <div
             className={styles.edgeLabel}
             style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }}
-            data-error={errorShare > 0.01 ? "true" : undefined}
           >
             {compact(rps)}
             {/* Replication edges carry the replica's share of reads, not "write" traffic. */}
             {data?.kind !== "replication" && data?.traffic !== "all" ? ` ${data?.traffic}` : ""}
-            {errorShare > 0.01 ? ` · ${Math.round(errorShare * 100)}% fail` : ""}
+            {errorShare > 0.01 && <span className={styles.edgeFail}> {Math.round(errorShare * 100)}% fail</span>}
           </div>
         </EdgeLabelRenderer>
       )}

@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-/** Node shapes and logos (docs/06 · Node shapes and logos). */
+/** Node cards and logos (docs/06 · Node cards and logos). */
 
 test("nodes take their family's shape, and named products show their logo", async ({ page }) => {
   await page.goto("/b/new?template=three-tier");

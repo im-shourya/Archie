@@ -7,9 +7,10 @@ import type { Graph } from "@archie/simulator";
  */
 
 export const NODE_WIDTH = 184;
-export const NODE_HEIGHT = 72;
+export const NODE_HEIGHT = 104;
 const LAYER_GAP = 96;
-const NODE_GAP = 36;
+/** Room for the type label that sits above every card. */
+const NODE_GAP = 52;
 
 export type Positions = Record<string, { x: number; y: number }>;
 export type Direction = "RIGHT" | "DOWN";
@@ -21,6 +22,10 @@ export function toElkGraph(graph: Graph, direction: Direction = "RIGHT"): ElkNod
       "elk.algorithm": "layered",
       "elk.direction": direction,
       "elk.spacing.nodeNode": String(NODE_GAP),
+      // Two cards with an arrow passing between them get this twice instead of nodeNode.
+      "elk.spacing.edgeNode": String(NODE_GAP / 2),
+      // Cards that aren't connected yet are packed as separate components.
+      "elk.spacing.componentComponent": String(NODE_GAP),
       "elk.layered.spacing.nodeNodeBetweenLayers": String(LAYER_GAP),
       "elk.layered.nodePlacement.strategy": "BRANDES_KOEPF",
     },
@@ -66,6 +71,23 @@ export function fallbackLayout(graph: Graph, direction: Direction = "RIGHT"): Po
         : { x: row * (NODE_WIDTH + NODE_GAP), y: l * (NODE_HEIGHT + LAYER_GAP) };
   }
   return positions;
+}
+
+/** The bottleneck note goes above its card, or below when that covers fewer neighbours. */
+export function calloutBelow(id: string, positions: Positions): boolean {
+  const self = positions[id];
+  if (!self) return false;
+  let above = 0;
+  let below = 0;
+  for (const p of Object.values(positions)) {
+    const dx = Math.abs(p.x - self.x);
+    const dy = p.y - self.y;
+    if (dy === 0 || dx > NODE_WIDTH * 1.7 || Math.abs(dy) > NODE_HEIGHT * 3) continue;
+    const weight = dx < NODE_WIDTH ? 2 : 1;
+    if (dy < 0) above += weight;
+    else below += weight;
+  }
+  return above > below;
 }
 
 type ElkOptions = { workerFactory?: (url?: string) => Worker; workerUrl?: string };
