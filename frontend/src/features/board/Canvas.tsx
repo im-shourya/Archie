@@ -5,12 +5,14 @@ import { Background, Controls, MarkerType, ReactFlow, useEdgesState, useNodesSta
 import "@xyflow/react/dist/style.css";
 import type { Graph, SimResult, Spof } from "@archie/simulator";
 import { opMessage } from "@/lib/format";
+import { useTheme } from "@/lib/useTheme";
 import { useBoardStore } from "../store/board.store";
 import { ArchNodeCard, type ArchFlowNode } from "./ArchNodeCard";
 import { TrafficEdge, type TrafficFlowEdge } from "./TrafficEdge";
 import { useCompactLayout } from "./useCompactLayout";
 import { useFit } from "./useFit";
 import styles from "./board.module.css";
+import { calloutBelow } from "./layout";
 import { useLayout } from "./useLayout";
 
 const nodeTypes = { arch: ArchNodeCard };
@@ -24,7 +26,7 @@ function toEdges(graph: Graph, sim: SimResult, editable: boolean): TrafficFlowEd
     source: e.from,
     target: e.to,
     type: "traffic",
-    markerEnd: { type: MarkerType.ArrowClosed, width: 16, height: 16 },
+    markerEnd: { type: MarkerType.ArrowClosed, width: 18, height: 18, markerUnits: "userSpaceOnUse", color: "var(--color-edge)" },
     selectable: editable,
     data: {
       rps: sim.edges[e.id]?.rps ?? 0,
@@ -70,6 +72,7 @@ export function Canvas({
   const apply = useBoardStore((s) => s.apply);
   const notify = useBoardStore((s) => s.notify);
   const fit = useFit();
+  const theme = useTheme();
   const wrapper = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -97,7 +100,7 @@ export function Canvas({
             spof: spofIds.has(node.id),
             vertical,
             // On phones the sheet's peek names the bottleneck; a callout would cover the graph.
-            callout: !compact,
+            callout: compact ? null : positions && calloutBelow(node.id, positions) ? "bottom" : "top",
             editable: !readOnly,
           },
         };
@@ -166,14 +169,14 @@ export function Canvas({
       }}
       connectionRadius={28}
       edgesFocusable={!readOnly}
-      colorMode="system"
+      colorMode={theme}
       minZoom={0.2}
       maxZoom={2}
       proOptions={{ hideAttribution: true }}
       aria-label="Architecture canvas"
     >
       <Background gap={24} size={1} />
-      <Controls showInteractive={false} position="top-left" />
+      <Controls showInteractive={false} position="top-left" orientation="horizontal" onFitView={() => void fit()} />
     </ReactFlow>
     </div>
   );

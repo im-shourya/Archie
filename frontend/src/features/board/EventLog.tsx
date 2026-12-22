@@ -38,7 +38,7 @@ export function EventLog({ events }: { events: BoardEvent[] }) {
       )}
       <ol className={styles.log} aria-label="Change history">
         {[...events].reverse().map((event) => (
-          <li key={event.id}>
+          <li key={event.id} data-source={event.source}>
             <span className={styles.logText}>{describeEvent(event)}</span>
             <span className={styles.logMeta}>
               {SOURCE_LABEL[event.source]} · v{event.versionAfter} ·{" "}

@@ -60,7 +60,7 @@ test("Play steps through to the end, and Exit returns to the board", async ({ pa
 
 for (const scheme of ["light", "dark"] as const) {
   test(`axe: replay, ${scheme}`, async ({ page, isMobile }) => {
-    await page.emulateMedia({ colorScheme: scheme });
+    await page.addInitScript((theme) => localStorage.setItem("archie.theme", theme), scheme);
     await recordSession(page, isMobile);
     const results = await new AxeBuilder({ page })
       .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])

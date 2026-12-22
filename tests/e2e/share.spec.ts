@@ -80,7 +80,7 @@ test("a valid link opens without a stored board", async ({ page }) => {
 
 for (const scheme of ["light", "dark"] as const) {
   test(`axe: shared board and error page, ${scheme}`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: scheme });
+    await page.addInitScript((theme) => localStorage.setItem("archie.theme", theme), scheme);
     for (const href of [link({ name: "Shared demo", graph: buildTemplate("three-tier") }), "/s#v1:broken"]) {
       await page.goto("/");
       await page.goto(href);

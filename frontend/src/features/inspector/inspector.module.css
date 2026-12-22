@@ -1,6 +1,11 @@
 .inspector {
   display: grid;
-  gap: 20px;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 26px;
+  /* The sans has no Greek: the serif comes next so ρ is drawn by it, not by Arial. */
+  font-family: "Schibsted Grotesk", "Source Serif 4", var(--font-sans);
+  /* A long unbroken component name must not widen the panel. */
+  overflow-wrap: anywhere;
 }
 
 .head {
@@ -28,8 +33,11 @@
 .title {
   overflow: hidden;
   margin: 0;
-  font-size: 16px;
-  font-weight: 600;
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
   text-overflow: ellipsis;
   white-space: nowrap;
 }
@@ -42,7 +50,7 @@
 
 .kind {
   margin: 0;
-  font-size: 12px;
+  font-size: 13px;
   color: var(--color-text-secondary);
 }
 
@@ -53,6 +61,7 @@
 
 .fields {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 12px;
 }
 
@@ -62,7 +71,7 @@
 }
 
 .fieldLabel {
-  font-size: 12px;
+  font-size: 13px;
   font-weight: 500;
   color: var(--color-text-secondary);
 }
@@ -74,10 +83,10 @@
 
 .input {
   width: 100%;
-  min-height: 36px;
-  padding: 6px 10px;
+  min-height: 40px;
+  padding: 6px 12px;
   border: 1px solid var(--color-border-default);
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-md);
   background: var(--color-background);
   color: var(--color-text-primary);
   font: inherit;
@@ -85,8 +94,7 @@
 }
 
 .input[type="number"] {
-  font-family: var(--font-mono), monospace;
-  font-variant-numeric: tabular-nums;
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .input:focus-visible {
@@ -113,21 +121,24 @@
 }
 
 .error {
-  font-size: 12px;
+  font-size: 13px;
   line-height: 1.4;
   color: var(--color-state-saturated);
 }
 
 .group {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 8px;
 }
 
 .heading {
   margin: 0;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-text-primary);
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
 }
 
 .stats {
@@ -143,16 +154,14 @@
 }
 
 .stats dt {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--color-text-secondary);
 }
 
 .stats dd {
   margin: 0;
-  font:
-    600 14px/1.3 var(--font-mono),
-    monospace;
-  font-variant-numeric: tabular-nums;
+  font: 400 22px/1.25 var(--font-serif);
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .stats dd[data-state="warm"] {
@@ -170,15 +179,16 @@
 .explain,
 .hint {
   margin: 0;
-  font-size: 13px;
+  font-size: 14px;
   line-height: 1.5;
   color: var(--color-text-secondary);
 }
 
 .failure {
   margin: 0;
-  font: 500 13px/1.5 var(--font-mono), monospace;
-  font-variant-numeric: tabular-nums;
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
   color: var(--color-text-secondary);
 }
 
@@ -188,6 +198,7 @@
 
 .edges {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   gap: 4px;
   margin: 0;
   padding: 0;
@@ -203,23 +214,22 @@
 }
 
 .dir {
-  font:
-    500 11px/1 var(--font-mono),
-    monospace;
+  font-size: 12px;
+  font-weight: 500;
   color: var(--color-text-muted);
 }
 
 .edgeMeta {
-  font-size: 12px;
+  font-size: 13px;
   color: var(--color-text-secondary);
 }
 
 .button,
 .dangerButton {
   flex: none;
-  min-height: 32px;
-  padding: 4px 12px;
-  border-radius: var(--radius-md);
+  min-height: 36px;
+  padding: 4px 16px;
+  border-radius: var(--radius-button);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
@@ -263,12 +273,225 @@
   outline-offset: 2px;
 }
 
-/* Connect by hand: three choices and a button, stacked to fit the side panel and the phone sheet. */
+/* Connect by hand as a fill-in sentence: each blank is a native select cut from coloured paper. */
 .connect {
+  --collage-ink: #14182b;
+  --collage-paper: #fffdf6;
+  --collage-rule: #d8cfbf;
+  --collage-lift: 0 1px 2px rgb(40 30 20 / 0.16), 0 3px 6px -2px rgb(40 30 20 / 0.16);
   display: grid;
-  gap: 8px;
+  grid-template-columns: minmax(0, 1fr);
+  justify-items: start;
+  gap: 12px;
+  min-width: 0;
   margin-top: 12px;
   padding-top: 12px;
   border-top: 1px solid var(--color-border-subtle);
 }
 
+:global(:root[data-theme="dark"]) .connect {
+  --collage-ink: #f6f0e6;
+  --collage-paper: #1a2449;
+  --collage-rule: #4a578a;
+  --collage-lift: 0 1px 2px rgb(2 5 20 / 0.5), 0 3px 6px -2px rgb(2 5 20 / 0.5);
+}
+
+.sentence {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 10px 8px;
+  width: 100%;
+  font: 400 19px/1.3 var(--font-serif);
+}
+
+.phrase {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  min-width: 0;
+  max-width: 100%;
+}
+
+/* The same families and paper colours as the node cards' front flaps (board.module.css). */
+.sentence [data-family="users"] { --collage-chip: #ebe5de; }
+.sentence [data-family="edge"] { --collage-chip: #e4d5ff; }
+.sentence [data-family="compute"] { --collage-chip: #cfe0ff; }
+.sentence [data-family="data"] { --collage-chip: #c4efd6; }
+.sentence [data-family="async"] { --collage-chip: #fff0a0; }
+.sentence [data-family="outside"] { --collage-chip: #f8f4f0; }
+:global(:root[data-theme="dark"]) .sentence [data-family="users"] { --collage-chip: #333e69; }
+:global(:root[data-theme="dark"]) .sentence [data-family="edge"] { --collage-chip: #4a3190; }
+:global(:root[data-theme="dark"]) .sentence [data-family="compute"] { --collage-chip: #233f8c; }
+:global(:root[data-theme="dark"]) .sentence [data-family="data"] { --collage-chip: #14553f; }
+:global(:root[data-theme="dark"]) .sentence [data-family="async"] { --collage-chip: #5a4a0e; }
+:global(:root[data-theme="dark"]) .sentence [data-family="outside"] { --collage-chip: #1e294f; }
+
+.self,
+.pick {
+  min-width: 0;
+  max-width: 100%;
+  border: 1px solid var(--collage-rule);
+  border-radius: 8px;
+  background: var(--collage-chip, var(--collage-paper));
+  color: var(--collage-ink);
+}
+
+/* The component being inspected is fixed: flat paper, no caret. */
+.self {
+  overflow: hidden;
+  padding: 5px 10px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.sentence [data-family="outside"] {
+  border-style: dashed;
+}
+
+/* The hidden ::before copy of the chosen text sizes the chip, so the select fits without field-sizing. */
+.pick,
+.swap {
+  position: relative;
+  display: inline-grid;
+  grid-template-columns: minmax(0, auto);
+}
+
+.pick {
+  box-shadow: var(--collage-lift);
+}
+
+.pick::before,
+.pick select,
+.swap::before,
+.swap select {
+  grid-area: 1 / 1;
+  box-sizing: border-box;
+  min-height: 36px;
+  padding: 5px 30px 5px 10px;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* The spare room covers the inset browsers keep inside a select, which would otherwise truncate it. */
+.pick::before,
+.swap::before {
+  padding-right: 40px;
+  content: attr(data-text);
+  visibility: hidden;
+}
+
+.pick select,
+.swap select {
+  appearance: none;
+  width: 0;
+  min-width: 100%;
+  border: 0;
+  border-radius: inherit;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
+}
+
+.pick option,
+.swap option {
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+}
+
+.pick::after,
+.swap::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  right: 11px;
+  margin-top: -2px;
+  border: 4px solid transparent;
+  border-top-color: currentcolor;
+  border-bottom: 0;
+  pointer-events: none;
+}
+
+.pick:has(select:disabled) {
+  border-style: dashed;
+  box-shadow: none;
+}
+
+.pick select:disabled {
+  opacity: 1;
+  cursor: default;
+}
+
+.pick:has(select:disabled)::after {
+  display: none;
+}
+
+.swap {
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-button);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.swap::before,
+.swap select {
+  padding-left: 32px;
+}
+
+.swap svg {
+  position: absolute;
+  top: 50%;
+  left: 12px;
+  margin-top: -7px;
+  pointer-events: none;
+}
+
+.swap:has(select:focus-visible),
+.pick:has(select:focus-visible) {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+.pick select:focus-visible,
+.swap select:focus-visible {
+  outline: none;
+}
+
+.submit {
+  composes: primary from "../interview/interview.module.css";
+  justify-content: center;
+  min-width: 120px;
+}
+
+@media (max-width: 767px), (max-height: 500px), (pointer: coarse) {
+  .pick::before,
+  .pick select,
+  .swap::before,
+  .swap select,
+  .self,
+  .submit {
+    min-height: 44px;
+  }
+
+  .self {
+    line-height: 32px;
+  }
+}
+
+@media (max-width: 767px), (max-height: 500px) {
+  .input,
+  .check,
+  .button,
+  .dangerButton {
+    min-height: 44px;
+  }
+
+  .iconButton {
+    width: 44px;
+    height: 44px;
+  }
+}

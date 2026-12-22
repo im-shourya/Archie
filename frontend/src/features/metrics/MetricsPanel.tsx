@@ -12,6 +12,28 @@ interface Props {
 }
 
 const HOT = new Set(["hot", "saturated"]);
+const TICKS = 50;
+
+/** Success on a linear 0–100% half circle. Rounds down, so only a true 100% fills it. */
+function Dial({ rate }: { rate: number }) {
+  const filled = Math.floor(rate * TICKS + 1e-9);
+  return (
+    <svg className={styles.arc} viewBox="0 0 300 156" aria-hidden="true">
+      {Array.from({ length: TICKS }, (_, i) => (
+        <line
+          key={i}
+          x1="6"
+          x2="38"
+          y1="150"
+          y2="150"
+          transform={`rotate(${(i * 180) / (TICKS - 1)} 150 150)`}
+          data-on={i < filled || undefined}
+          style={{ transitionDelay: `${i * 6}ms` }}
+        />
+      ))}
+    </svg>
+  );
+}
 
 function Delta({ before, after, unit }: { before: string; after: string; unit?: string }) {
   return (
@@ -19,6 +41,32 @@ function Delta({ before, after, unit }: { before: string; after: string; unit?: 
       {before} → <strong>{after}</strong>
       {unit ? ` ${unit}` : ""}
     </span>
+  );
+}
+
+function Latency({
+  name,
+  tile,
+  at,
+  p99TestId,
+}: {
+  name: string;
+  tile: string | undefined;
+  at: SimResult["e2e"]["read"];
+  p99TestId?: string;
+}) {
+  return (
+    <div className={tile}>
+      <h4>{name}</h4>
+      <dl>
+        {(["p50", "p95", "p99"] as const).map((p) => (
+          <div key={p}>
+            <dt>{p}</dt>
+            <dd data-testid={p === "p99" ? p99TestId : undefined}>{ms(at[p])}</dd>
+          </div>
+        ))}
+      </dl>
+    </div>
   );
 }
 
@@ -31,6 +79,9 @@ export function MetricsPanel({ graph, sim, baseline, scan }: Props) {
         .filter(([id, m]) => HOT.has(m.status) && !HOT.has(baseline.nodes[id]?.status ?? ""))
         .map(([id]) => label(id))
     : [];
+
+  const bad = sim.e2e.successRate < 0.99;
+  const overloaded = sim.bottleneck && sim.nodes[sim.bottleneck.id]?.status === "saturated";
 
   return (
     <div className={styles.panel} data-testid="metrics">
@@ -49,51 +100,38 @@ export function MetricsPanel({ graph, sim, baseline, scan }: Props) {
         <h3 id="m-results" className={styles.heading}>
           Results
         </h3>
-        <dl className={styles.stats}>
-          <div>
+        <div className={styles.dial} data-bad={bad || undefined}>
+          <Dial rate={sim.e2e.successRate} />
+          <dl className={styles.reading}>
             <dt>Success</dt>
-            <dd data-testid="success-rate" data-bad={sim.e2e.successRate < 0.99 ? "true" : undefined}>
+            <dd data-testid="success-rate" data-bad={bad ? "true" : undefined}>
               {percent(sim.e2e.successRate)}
             </dd>
-          </div>
-          <div>
+          </dl>
+        </div>
+        <dl className={styles.totals}>
+          <div className={styles.throughput}>
             <dt>Throughput</dt>
             <dd>{compact(sim.e2e.throughput)} rps</dd>
           </div>
-          <div>
+          <div className={styles.cost}>
             <dt>Cost</dt>
             <dd>{usd(sim.costMonthly)}/mo</dd>
           </div>
         </dl>
-        <table className={styles.latency}>
-          <caption className={styles.srOnly}>End-to-end latency</caption>
-          <thead>
-            <tr>
-              <th scope="col">Latency</th>
-              <th scope="col">p50</th>
-              <th scope="col">p95</th>
-              <th scope="col">p99</th>
-            </tr>
-          </thead>
-          <tbody>
-            <tr>
-              <th scope="row">Reads</th>
-              <td>{ms(sim.e2e.read.p50)}</td>
-              <td>{ms(sim.e2e.read.p95)}</td>
-              <td data-testid="read-p99">{ms(sim.e2e.read.p99)}</td>
-            </tr>
-            <tr>
-              <th scope="row">Writes</th>
-              <td>{ms(sim.e2e.write.p50)}</td>
-              <td>{ms(sim.e2e.write.p95)}</td>
-              <td>{ms(sim.e2e.write.p99)}</td>
-            </tr>
-          </tbody>
-        </table>
+        <div role="group" aria-labelledby="m-latency">
+          <p id="m-latency" className={styles.label}>
+            Latency<span className={styles.srOnly}>, end to end</span>
+          </p>
+          <div className={styles.latency}>
+            <Latency name="Reads" tile={styles.reads} at={sim.e2e.read} p99TestId="read-p99" />
+            <Latency name="Writes" tile={styles.writes} at={sim.e2e.write} />
+          </div>
+        </div>
       </section>
 
       {baseline && down.length > 0 && (
-        <section aria-labelledby="m-blast" className={styles.blast}>
+        <section aria-labelledby="m-blast" className={styles.note} data-bad="true">
           <h3 id="m-blast" className={styles.heading}>
             Blast radius · {down.map((n) => n.label).join(", ")} down
           </h3>
@@ -109,7 +147,7 @@ export function MetricsPanel({ graph, sim, baseline, scan }: Props) {
         </section>
       )}
 
-      <section aria-labelledby="m-bottleneck">
+      <section aria-labelledby="m-bottleneck" className={styles.note} data-bad={overloaded || undefined}>
         <h3 id="m-bottleneck" className={styles.heading}>
           Bottleneck
         </h3>
@@ -124,7 +162,7 @@ export function MetricsPanel({ graph, sim, baseline, scan }: Props) {
         )}
       </section>
 
-      <section aria-labelledby="m-spof">
+      <section aria-labelledby="m-spof" className={styles.note}>
         <h3 id="m-spof" className={styles.heading}>
           Single points of failure
         </h3>
@@ -145,7 +183,7 @@ export function MetricsPanel({ graph, sim, baseline, scan }: Props) {
       </section>
 
       {sim.warnings.length > 0 && (
-        <section aria-labelledby="m-warnings">
+        <section aria-labelledby="m-warnings" className={styles.note}>
           <h3 id="m-warnings" className={styles.heading}>
             Notes
           </h3>

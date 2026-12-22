@@ -16,6 +16,7 @@ const ORDER: Snap[] = ["peek", "half", "full"];
 const NEXT: Record<Snap, Snap> = { peek: "half", half: "full", full: "peek" };
 /** Toasts stay at least this far below the top of the screen when the sheet is full. */
 const TOAST_ROOM_PX = 140;
+const TOAST_FOOT_PX = 72;
 
 function snapHeight(snap: Snap, container: number): number {
   if (snap === "peek") return SHEET_PEEK_PX;
@@ -49,7 +50,8 @@ export function BottomSheet({
     if (!el || !screen || !container) return;
     const update = () => {
       const room = Math.max(0, container.clientHeight - TOAST_ROOM_PX);
-      screen.style.setProperty("--sheet-height", `${Math.min(el.offsetHeight, room)}px`);
+      // No room above a full sheet: the toast goes near its foot, clear of the tabs and Chat's field.
+      screen.style.setProperty("--sheet-height", `${el.offsetHeight > room ? TOAST_FOOT_PX : el.offsetHeight}px`);
     };
     const observer = new ResizeObserver(update);
     observer.observe(el);

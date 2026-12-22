@@ -111,7 +111,7 @@ test("the Export menu works by keyboard", async ({ page, isMobile }) => {
 
 for (const scheme of ["light", "dark"] as const) {
   test(`axe: Export menu open, ${scheme}`, async ({ page }) => {
-    await page.emulateMedia({ colorScheme: scheme });
+    await page.addInitScript((theme) => localStorage.setItem("archie.theme", theme), scheme);
     await openThreeTier(page);
     const more = page.getByRole("button", { name: "More actions" });
     if (await more.isVisible()) await more.click();

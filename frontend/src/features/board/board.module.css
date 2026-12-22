@@ -1,15 +1,58 @@
+/*
+ * The board is one sheet of paper with loose pieces on it: a name pill, a dock of tiles, the
+ * command bar and a page of notes. Only the --collage-* declarations hold raw colours: the home
+ * page's paper family, softened, so load stays the loudest colour on the screen.
+ */
+.screen,
+.dock {
+  --collage-ink: #14182b;
+  --collage-sky: #bfe2f3;
+  --collage-periwinkle: #c9d1f6;
+  --collage-butter: #f7edc4;
+  --collage-green: #c9e6cd;
+  --collage-grey: #edeae7;
+  --collage-rim: rgb(255 255 255 / 0.7);
+  --collage-lift: 0 1px 2px rgb(40 30 20 / 0.14), 0 3px 6px -2px rgb(40 30 20 / 0.14);
+  --collage-sheet: 0 0 0 0.5px rgb(40 30 20 / 0.1), 0 2px 4px rgb(40 30 20 / 0.05),
+    0 18px 36px -14px rgb(40 30 20 / 0.2);
+}
+
 .screen {
+  /* What the docked page takes from the right edge: its width and a 16px margin on both sides. */
+  --side: 380px;
+
+  position: relative;
   display: flex;
   flex-direction: column;
   height: 100dvh;
+  overflow: clip;
+  background: url("/home/paper-grain.webp") 0 0 / 240px, var(--color-background);
+  background-blend-mode: soft-light;
+  /* The paper shows through React Flow's own ground. */
+  --xy-background-color: transparent;
+}
+
+:root[data-theme="dark"] :is(.screen, .dock) {
+  --collage-ink: #f6f0e6;
+  --collage-sky: #2b4b86;
+  --collage-periwinkle: #414d8a;
+  --collage-butter: #625c49;
+  --collage-green: #2f5f57;
+  --collage-grey: #2b365f;
+  --collage-rim: rgb(227 232 248 / 0.14);
+  --collage-lift: 0 1px 2px rgb(2 5 20 / 0.4), 0 3px 6px -2px rgb(2 5 20 / 0.4);
+  --collage-sheet: 0 0 0 1px rgb(227 232 248 / 0.08), 0 18px 36px -14px rgb(2 5 20 / 0.6);
 }
 
 .topbar {
+  position: relative;
+  z-index: 3;
   display: flex;
+  flex: none;
   align-items: center;
-  gap: 12px;
-  height: 48px;
-  padding: 0 16px;
+  gap: 8px;
+  height: 56px;
+  padding: 0 8px 0 12px;
   border-bottom: 1px solid var(--color-border-subtle);
   background: var(--color-surface);
 }
@@ -17,7 +60,8 @@
 .brand {
   display: inline-flex;
   align-items: center;
-  gap: 6px;
+  gap: 8px;
+  min-height: 44px;
   color: var(--color-text-primary);
   font-weight: 600;
   text-decoration: none;
@@ -28,19 +72,22 @@
   flex: 1;
   min-width: 0;
   max-width: 360px;
-  padding: 4px 8px;
+  height: 36px;
+  padding: 4px 10px;
   border: 1px solid transparent;
-  border-radius: var(--radius-sm);
+  border-radius: var(--radius-button);
   background: transparent;
   color: inherit;
   font: inherit;
+  font-weight: 500;
+  text-overflow: ellipsis;
 }
 
 .sharedName {
   flex: 1;
   min-width: 0;
   margin: 0;
-  padding: 4px 8px;
+  padding: 4px 10px;
   overflow: hidden;
   font-size: inherit;
   font-weight: 500;
@@ -64,13 +111,16 @@
   margin: 0;
   transform: translate(-50%, -50%);
   color: var(--color-text-secondary);
+  font-family: var(--font-serif);
+  font-size: 20px;
+  line-height: 1.45;
   text-align: center;
   pointer-events: none;
 }
 
 .name:hover,
 .name:focus {
-  border-color: var(--color-border-subtle);
+  border-color: var(--color-border-default);
 }
 
 .topActions {
@@ -79,10 +129,108 @@
   margin-left: auto;
 }
 
+/* The dock: chunky paper tiles in a tray. A tile lifts on hover and names itself. */
+.dock {
+  position: relative;
+  z-index: 20;
+  display: flex;
+  flex: none;
+  gap: 6px;
+  padding: 8px;
+  border-radius: 22px;
+  background: var(--color-surface);
+  box-shadow: var(--collage-sheet);
+}
+
+.tile {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 44px;
+  height: 44px;
+  padding: 0;
+  border: 0;
+  border-radius: 14px;
+  background: url("/home/paper-grain.webp") 0 0 / 240px, var(--tile, var(--collage-grey));
+  background-blend-mode: soft-light;
+  color: var(--collage-ink);
+  box-shadow: inset 0 0 0 1px var(--collage-rim), var(--collage-lift);
+  cursor: pointer;
+  transition: transform 180ms var(--ease-emphasized);
+}
+
+.sky { --tile: var(--collage-sky); }
+.periwinkle { --tile: var(--collage-periwinkle); }
+.butter { --tile: var(--collage-butter); }
+.green { --tile: var(--collage-green); }
+
+.tile:disabled {
+  box-shadow: inset 0 0 0 1px var(--collage-rim);
+  cursor: default;
+}
+
+.tile:disabled svg {
+  opacity: 0.35;
+}
+
+.tile:focus-visible {
+  outline: 2px solid var(--color-focus);
+  outline-offset: 2px;
+}
+
+/* A dot under a tile whose menu or panel is open. */
+.tile[aria-expanded="true"]::after,
+.tile[data-active]::after {
+  content: "";
+  position: absolute;
+  bottom: -6px;
+  left: calc(50% - 2px);
+  width: 4px;
+  height: 4px;
+  border-radius: 50%;
+  background: var(--color-text-primary);
+}
+
+@media (hover: hover) {
+  .tile:hover:not(:disabled) {
+    transform: translateY(-4px) scale(1.06);
+  }
+}
+
+.tile:active:not(:disabled) {
+  transform: translateY(0) scale(0.97);
+}
+
+/* Transparent, not hidden: it is also the button's accessible name. */
+.tip {
+  position: absolute;
+  bottom: calc(100% + 10px);
+  left: 50%;
+  padding: 4px 10px;
+  border-radius: 8px;
+  background: var(--color-primary-fill);
+  color: var(--color-primary-foreground);
+  font: 500 13px/1.4 var(--font-sans);
+  white-space: nowrap;
+  opacity: 0;
+  transform: translateX(-50%);
+  transition: opacity 120ms var(--ease-out);
+  pointer-events: none;
+}
+
+.tile:hover .tip,
+.tile:focus-visible .tip {
+  opacity: 1;
+}
+
+.tile[aria-expanded="true"] .tip {
+  opacity: 0;
+}
+
 .iconButton,
 .button {
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-sm);
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-button);
   background: var(--color-surface);
   color: var(--color-text-primary);
   font: inherit;
@@ -93,28 +241,29 @@
 .iconButton {
   display: inline-grid;
   place-items: center;
-  width: 32px;
-  height: 32px;
+  width: 36px;
+  height: 36px;
 }
 
 .button {
   display: inline-block;
-  padding: 8px 14px;
+  padding: 8px 16px;
 }
 
 .textButton {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  height: 32px;
-  padding: 0 12px;
-  border: 1px solid var(--color-border-subtle);
-  border-radius: var(--radius-sm);
+  height: 36px;
+  padding: 0 14px;
+  border: 1px solid var(--color-border-default);
+  border-radius: var(--radius-button);
   background: var(--color-surface);
   color: var(--color-text-primary);
   font: inherit;
   font-size: 14px;
   font-weight: 500;
+  white-space: nowrap;
   cursor: pointer;
 }
 
@@ -131,12 +280,24 @@
   min-width: 200px;
   margin: 0;
   padding: 4px;
-  border-radius: var(--radius-md);
-  background: var(--glass-fill-strong);
-  -webkit-backdrop-filter: var(--glass-blur);
-  backdrop-filter: var(--glass-blur);
-  box-shadow: var(--shadow-glass);
+  border-radius: 16px;
+  background: var(--color-surface);
+  box-shadow: var(--shadow-overlay);
   list-style: none;
+}
+
+/* From the dock, menus open upwards and scroll if the window is too short for them. */
+.dock .menu {
+  top: auto;
+  right: auto;
+  bottom: calc(100% + 16px);
+  left: -8px;
+  max-height: calc(100dvh - 200px);
+  overflow-y: auto;
+}
+
+.dock .menuItem {
+  min-height: 38px;
 }
 
 .menuItem {
@@ -147,7 +308,7 @@
   min-height: 44px;
   padding: 0 12px;
   border: 0;
-  border-radius: var(--radius-sm);
+  border-radius: 12px;
   background: transparent;
   color: var(--color-text-primary);
   font: inherit;
@@ -192,6 +353,16 @@
 }
 
 @media (prefers-reduced-motion: reduce) {
+  .tile,
+  .tip {
+    transition: none;
+  }
+
+  .tile:hover:not(:disabled),
+  .tile:active:not(:disabled) {
+    transform: none;
+  }
+
   .iconButton,
   .button,
   .textButton {
@@ -218,9 +389,11 @@
 }
 
 .banner {
+  position: relative;
+  z-index: 2;
   margin: 0;
   padding: 6px 16px;
-  background: color-mix(in srgb, var(--color-primary) 12%, var(--color-surface));
+  background: var(--color-primary-subtle);
   font-size: 14px;
 }
 
@@ -244,16 +417,22 @@
 
 .panel {
   overflow: auto;
-  padding: 16px;
-  border-left: 1px solid var(--color-border-subtle);
+  padding: 20px;
   background: var(--color-surface);
+}
+
+.binder {
+  display: flex;
+  flex-direction: column;
 }
 
 .panelTitle {
   margin: 0 0 12px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-text-primary);
+  font-family: var(--font-serif);
+  font-size: 24px;
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.02em;
 }
 
 .muted {
@@ -262,25 +441,72 @@
 
 .log {
   display: grid;
-  gap: 10px;
+  /* The sans has no Greek: the serif comes next so ρ is drawn by it, not by Arial. */
+  font-family: "Schibsted Grotesk", "Source Serif 4", var(--font-sans);
   margin: 0;
   padding: 0;
   list-style: none;
 }
 
+/* A paper timeline: a thin ink line with one coloured paper marker for each change. */
 .log li {
+  position: relative;
   display: grid;
   gap: 2px;
+  padding: 10px 0 10px 28px;
+  --collage-mark: #cfc8c0;
 }
 
+.log li::before,
+.log li::after {
+  content: "";
+  position: absolute;
+}
+
+.log li::after {
+  top: 0;
+  bottom: 0;
+  left: 6px;
+  width: 1px;
+  background: color-mix(in srgb, var(--color-text-primary) 45%, transparent);
+}
+
+.log li:first-child::after {
+  top: 16px;
+}
+
+.log li:last-child::after {
+  bottom: calc(100% - 16px);
+}
+
+.log li::before {
+  top: 14px;
+  left: 0;
+  z-index: 1;
+  width: 13px;
+  height: 13px;
+  border-radius: 3px 5px 3px 4px;
+  background: url("/home/paper-grain.webp") 0 0 / 240px, var(--collage-mark);
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--color-text-primary) 25%, transparent);
+  rotate: -8deg;
+}
+
+/* By source. Red and amber stay for overload and busy. */
+.log li[data-source="fastpath"] { --collage-mark: #3dbb82; }
+.log li[data-source="ai"] { --collage-mark: #a273f2; }
+.log li[data-source="inspector"],
+.log li[data-source="review-fix"] { --collage-mark: #5a90f5; }
+.log li[data-source="undo"],
+.log li[data-source="redo"] { --collage-mark: var(--color-surface); }
+
 .logText {
-  font-size: 14px;
+  font-size: 15px;
+  overflow-wrap: anywhere;
 }
 
 .logMeta {
   font-size: 12px;
   color: var(--color-text-secondary);
-  font-variant-numeric: tabular-nums;
 }
 
 .empty {
@@ -291,6 +517,16 @@
   margin: 0 auto;
   padding: 16px;
   text-align: center;
+}
+
+.empty h2,
+.message h1 {
+  margin: 0;
+  font-family: var(--font-serif);
+  font-size: 34px;
+  font-weight: 400;
+  line-height: 1.2;
+  letter-spacing: -0.03em;
 }
 
 .emptyActions {
@@ -309,230 +545,376 @@
   text-align: center;
 }
 
-/* Node card (docs/06 · Node shapes and logos). The outline is an SVG path per family (shapes.ts);
-   state only changes the variables below, so every shape shows warm/hot/saturated/down alike. */
+/* Node card (docs/06 · Node cards and logos): a paper folder. The family picks the paper; state only
+   changes the outline, ring and wash below, so every family shows busy, overloaded and down alike.
+   184 × 104, as in layout.ts. The colours live here, not on .screen. */
 .node {
-  --node-stroke: var(--color-border-default);
-  --node-stroke-width: 1.5px;
-  --node-fill: var(--color-surface);
-  --node-glow: color-mix(in srgb, var(--color-text-primary) 14%, transparent);
+  --collage-ink: #14182b;
+  --collage-back: #5a90f5;
+  --collage-front: #cfe0ff;
+  --collage-rim: rgb(255 255 255 / 0.75);
+  --collage-fold: rgb(20 24 43 / 0.24);
+  --collage-lift: 0 1px 2px rgb(40 30 20 / 0.16), 0 8px 16px -6px rgb(40 30 20 / 0.24);
   --family: var(--color-family-compute);
-  --pad-x: 12px;
-  --pad-right: var(--pad-x);
-  --pad-y: 8px;
-  --bar-inset: 12px;
-  --bar-inset-right: var(--bar-inset);
-  --bar-bottom: 6px;
-  --mark-top: 4px;
-  --mark-right: 6px;
+  --node-front: var(--collage-front);
+  --node-stroke: color-mix(in srgb, var(--collage-back) 80%, var(--collage-ink));
+  --node-stroke-width: 1px;
+  --node-ring: transparent;
+  --state: var(--color-state-healthy);
   position: relative;
   isolation: isolate;
   display: flex;
-  align-items: center;
-  gap: 10px;
+  flex-direction: column;
   width: 184px;
-  height: 72px;
-  padding: var(--pad-y) var(--pad-right) calc(var(--pad-y) + 4px) var(--pad-x);
+  height: 104px;
+  padding: 15px 12px 11px;
   color: var(--color-text-primary);
 }
 
 .node[data-family="users"] {
+  --collage-back: #a8a097;
+  --collage-front: #ebe5de;
   --family: var(--color-family-users);
-  --pad-x: 20px;
 }
 
 .node[data-family="edge"] {
+  --collage-back: #a273f2;
+  --collage-front: #e4d5ff;
   --family: var(--color-family-edge);
-  --pad-x: 20px;
-  --bar-inset: 22px;
-  --mark-right: 20px;
 }
 
 .node[data-family="data"] {
+  --collage-back: #3dbb82;
+  --collage-front: #c4efd6;
   --family: var(--color-family-data);
-  --pad-y: 11px;
-  --bar-inset: 20px;
-  --bar-bottom: 7px;
-  --mark-top: 12px;
-  --mark-right: 10px;
 }
 
 .node[data-family="async"] {
+  --collage-back: #ffd52e;
+  --collage-front: #fff0a0;
   --family: var(--color-family-async);
-  --pad-x: 18px;
-  --pad-right: 26px;
-  --bar-inset: 16px;
-  --bar-inset-right: 26px;
-  --mark-right: 26px;
 }
 
 .node[data-family="outside"] {
+  --collage-back: #cfc8c0;
+  --collage-front: #f8f4f0;
   --family: var(--color-family-outside);
+  --node-stroke: var(--color-family-outside);
+  --node-stroke-width: 1.5px;
 }
 
+:global(:root[data-theme="dark"]) .node {
+  --collage-front: #233f8c;
+  --collage-rim: rgb(227 232 248 / 0.2);
+  --collage-lift: 0 1px 2px rgb(2 5 20 / 0.5), 0 8px 16px -6px rgb(2 5 20 / 0.6);
+}
+
+:global(:root[data-theme="dark"]) .node[data-family="users"] {
+  --collage-back: #8f99bd;
+  --collage-front: #333e69;
+}
+
+:global(:root[data-theme="dark"]) .node[data-family="edge"] {
+  --collage-front: #4a3190;
+}
+
+:global(:root[data-theme="dark"]) .node[data-family="data"] {
+  --collage-front: #14553f;
+}
+
+:global(:root[data-theme="dark"]) .node[data-family="async"] {
+  --collage-back: #f5cc2e;
+  --collage-front: #5a4a0e;
+}
+
+:global(:root[data-theme="dark"]) .node[data-family="outside"] {
+  --collage-back: #7c88b4;
+  --collage-front: #1e294f;
+}
+
+.back,
+.flap,
+.sheet1,
+.sheet2,
 .shape {
   position: absolute;
   inset: 0;
   z-index: -1;
+  border-radius: 14px;
+}
+
+/* The folder's back sheet, shaded where it goes behind the flap. */
+.back {
+  background:
+    linear-gradient(transparent 14%, var(--collage-fold) 36%),
+    var(--collage-back);
+  box-shadow: 0 0 0 6px var(--node-ring), var(--collage-lift);
+}
+
+.flap {
+  background: url("/home/paper-grain.webp") 0 0 / 240px, var(--node-front);
+  background-blend-mode: soft-light;
+}
+
+/* More than one instance: a sheet or two slip out from behind. */
+.sheet1,
+.sheet2 {
+  border: 1px solid var(--node-stroke);
+  background: var(--collage-front);
+  transform: rotate(2deg);
+  transform-origin: 0 0;
+}
+
+.sheet2 {
+  background: var(--collage-back);
+  transform: rotate(4deg);
+}
+
+.shape {
   width: 100%;
   height: 100%;
   overflow: visible;
-  filter: drop-shadow(0 1px 2px var(--node-glow));
 }
 
 .outline {
-  fill: var(--node-fill);
-  stroke: var(--node-stroke);
-  stroke-width: var(--node-stroke-width);
-  stroke-linejoin: round;
-}
-
-.detail {
   fill: none;
   stroke: var(--node-stroke);
-  stroke-width: 1px;
-  opacity: 0.7;
+  stroke-width: var(--node-stroke-width);
 }
 
 .node[data-family="outside"] .outline {
-  stroke-dasharray: 2 4;
+  stroke-dasharray: 0.1 4;
+  stroke-width: 2px;
   stroke-linecap: round;
 }
 
+/* A ring outside the folder: a state colour may own the outline. */
 .selected {
-  --node-stroke: var(--color-primary);
-  --node-stroke-width: 2px;
-  --node-glow: color-mix(in srgb, var(--color-primary) 45%, transparent);
+  outline: 2.5px solid var(--color-primary);
+  outline-offset: 5px;
+  border-radius: 14px;
 }
 
-.selected .shape {
-  filter: drop-shadow(0 0 3px var(--node-glow));
-}
-
-.glyph {
-  display: grid;
-  place-items: center;
-  flex: none;
-  width: 34px;
-  height: 34px;
-  border-radius: var(--radius-sm);
-  background: color-mix(in srgb, var(--family) 14%, var(--color-surface));
-  color: var(--family);
-}
-
-.text {
-  display: grid;
-  min-width: 0;
-}
-
-.label,
-.subtitle {
-  overflow: hidden;
-  text-overflow: ellipsis;
+/* Type label above the card's top left, with the SPOF badge beside it. */
+.tags {
+  position: absolute;
+  bottom: calc(100% + 4px);
+  left: 0;
+  display: flex;
+  gap: 4px;
   white-space: nowrap;
 }
 
-.label {
-  font-size: 14px;
-  font-weight: 600;
+/* Top to bottom, arrows arrive from above: land them right of the type label, SPOF goes below. */
+.node[data-vertical] :global(.react-flow__handle.target) {
+  left: 80%;
 }
 
-.subtitle {
+.node[data-vertical] .spof {
+  position: absolute;
+  top: 132px;
+  left: 0;
+}
+
+.type,
+.spof {
+  display: inline-flex;
+  align-items: center;
+  gap: 3px;
+  height: 20px;
+  padding: 0 8px;
+  border-radius: 7px;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+}
+
+.type {
+  background: var(--collage-front);
+  color: var(--family);
+}
+
+.spof {
+  border: 1.5px solid var(--color-state-saturated);
+  background: var(--color-surface);
+  color: var(--color-state-saturated);
   font-size: 12px;
+}
+
+.glyph {
+  position: absolute;
+  top: 7px;
+  right: 8px;
+  display: grid;
+  color: var(--collage-ink);
+}
+
+/* Two lines, kept clear of the notch. */
+.label {
+  flex: none;
+  display: -webkit-box;
+  max-width: 118px;
+  overflow: hidden;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+  font-size: 17px;
+  font-weight: 650;
+  line-height: 19px;
+  letter-spacing: -0.015em;
+  overflow-wrap: anywhere;
+}
+
+.detailRow,
+.stateRow {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 6px;
+  white-space: nowrap;
+}
+
+.detailRow {
+  margin-top: auto;
+  font-size: 13px;
+  line-height: 15px;
+}
+
+.detail {
+  overflow: hidden;
+  text-overflow: ellipsis;
   color: var(--color-text-secondary);
+}
+
+.badge {
+  font-weight: 650;
+}
+
+.stateRow {
+  align-items: center;
+  height: 22px;
 }
 
 .load {
-  font: 600 11px/1.3 var(--font-mono), monospace;
-  font-variant-numeric: tabular-nums;
+  font-size: 13px;
+  line-height: 1;
   color: var(--color-text-secondary);
 }
 
+.load b {
+  font-size: 21px;
+  font-weight: 650;
+  color: var(--color-text-primary);
+}
+
+.stateWord {
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1;
+}
+
 /* Simulation state (docs/06): colour + label + bar, never colour alone. */
-.node[data-sim="warm"] {
-  --node-stroke: var(--color-state-warm);
+.node[data-sim="warm"],
+.node[data-sim="hot"] {
+  --state: var(--color-state-warm);
+  --node-stroke: var(--state);
+  --node-stroke-width: 2.5px;
 }
 
 .node[data-sim="hot"] {
-  --node-stroke: var(--color-state-hot);
+  --state: var(--color-state-hot);
 }
 
 .node[data-sim="saturated"] {
-  --node-stroke: var(--color-state-saturated);
-  --node-stroke-width: 2px;
-  --node-glow: color-mix(in srgb, var(--color-state-saturated) 45%, transparent);
+  --state: var(--color-state-saturated);
+  --node-stroke: var(--state);
+  --node-stroke-width: 3.5px;
+  --node-ring: color-mix(in srgb, var(--state) 26%, transparent);
+  --node-front: color-mix(in srgb, var(--state) 9%, var(--color-surface));
 }
 
-.node[data-sim="saturated"] .shape {
-  filter: drop-shadow(0 0 4px var(--node-glow));
+:global(:root[data-theme="dark"]) .node[data-sim="saturated"] {
+  --node-front: color-mix(in srgb, var(--state) 16%, var(--color-surface));
 }
 
-.node[data-sim="saturated"] .load {
-  color: var(--color-state-saturated);
+.node:is([data-sim="warm"], [data-sim="hot"], [data-sim="saturated"]) .stateWord {
+  padding: 3px 6px;
+  border-radius: 6px;
+  background: var(--state);
+  color: var(--color-surface);
 }
 
-/* Down: dimmed with tokens, not opacity, so the label and numbers keep AA contrast. */
-.node[data-sim="down"] {
+.node[data-sim="saturated"] .load,
+.node[data-sim="saturated"] .load b {
+  color: var(--state);
+}
+
+/* Down: greyed with tokens, not opacity, so the label and numbers keep AA contrast. */
+/* :root only lifts it over the dark family colours. */
+:global(:root) .node[data-sim="down"][data-family] {
+  --collage-back: var(--color-border-strong);
+  --collage-front: var(--color-surface-sunken);
+  --family: var(--color-text-secondary);
   --node-stroke: var(--color-state-down);
-  --node-fill: var(--color-surface-sunken);
-  --family: var(--color-state-down);
+  --node-stroke-width: 2px;
 }
 
 .node[data-sim="down"] .outline {
   stroke-dasharray: 6 4;
 }
 
-.node[data-sim="down"] .label,
-.node[data-sim="down"] .load {
+.node[data-sim="down"] :is(.label, .load b) {
   color: var(--color-text-secondary);
 }
 
+.node:is([data-sim="down"], [data-sim="idle"]) .load b {
+  text-transform: capitalize;
+}
+
+.downMark {
+  color: var(--color-state-down);
+}
+
+/* Idle: paler paper, full-strength text. */
 .node[data-sim="idle"] {
-  opacity: 0.8;
+  --node-front: color-mix(in srgb, var(--collage-front) 55%, var(--color-surface));
+}
+
+.node[data-sim="idle"] .back {
+  opacity: 0.6;
 }
 
 /* Nodes an AI answer or question refers to (docs/16 · answer → highlight focusNodeIds). */
 .node[data-focus] {
   --node-stroke: var(--color-focus);
-  --node-stroke-width: 2.5px;
+  --node-stroke-width: 3px;
+  --node-ring: color-mix(in srgb, var(--color-focus) 30%, transparent);
 }
 
 .rhoTrack {
   position: absolute;
-  left: var(--bar-inset);
-  right: var(--bar-inset-right);
-  bottom: var(--bar-bottom);
-  height: 3px;
+  right: 12px;
+  bottom: 6px;
+  left: 12px;
+  height: 4px;
   border-radius: 2px;
-  background: var(--color-border-subtle);
+  background: color-mix(in srgb, var(--color-text-primary) 14%, transparent);
   overflow: hidden;
 }
 
 .rhoFill {
   display: block;
   height: 100%;
-  background: var(--color-state-healthy);
-}
-
-.node[data-sim="warm"] .rhoFill {
-  background: var(--color-state-warm);
-}
-
-.node[data-sim="hot"] .rhoFill {
-  background: var(--color-state-hot);
-}
-
-.node[data-sim="saturated"] .rhoFill {
-  background: var(--color-state-saturated);
+  border-radius: inherit;
+  background: var(--state);
 }
 
 /* Informational only: never block clicks on the nodes underneath. */
 .callout {
   pointer-events: none;
-  max-width: 300px;
-  padding: 10px 12px;
-  border: 1px solid var(--color-state-saturated);
-  border-radius: var(--radius-md);
+  max-width: 280px;
+  padding: 12px 14px;
+  border: 1.5px solid var(--color-state-saturated);
+  border-radius: 16px;
   background: var(--color-surface);
   color: var(--color-text-primary);
   box-shadow: var(--shadow-overlay);
@@ -549,6 +931,8 @@
   align-items: center;
   justify-content: space-between;
   color: var(--color-state-saturated);
+  font-family: var(--font-serif);
+  font-size: 17px;
 }
 
 .calloutClose {
@@ -561,34 +945,63 @@
   cursor: pointer;
 }
 
+/* Index tabs along the top of the page: coloured paper behind, the open one part of the page. */
 .tabs {
   display: flex;
+  flex: none;
   gap: 4px;
-  margin: -4px 0 16px;
-  border-bottom: 1px solid var(--color-border-subtle);
+  align-items: flex-end;
 }
 
 .tab {
-  padding: 6px 10px;
+  flex: 1 1 auto;
+  min-width: 0;
+  height: 34px;
+  padding: 0 6px;
   border: 0;
-  border-bottom: 2px solid transparent;
-  background: transparent;
-  color: var(--color-text-secondary);
+  border-radius: 12px 12px 0 0;
+  background: url("/home/paper-grain.webp") 0 0 / 240px, var(--tile);
+  background-blend-mode: soft-light;
+  color: var(--collage-ink);
   font: inherit;
   font-size: 13px;
   font-weight: 600;
   cursor: pointer;
 }
 
+.tab[data-tab="interview"] { --tile: var(--collage-grey); }
+.tab[data-tab="metrics"] { --tile: var(--collage-sky); }
+.tab[data-tab="inspector"] { --tile: var(--collage-periwinkle); }
+.tab[data-tab="history"] { --tile: var(--collage-butter); }
+.tab[data-tab="chat"] { --tile: var(--collage-green); }
+
 .tab[aria-selected="true"] {
-  border-bottom-color: var(--color-primary);
+  position: relative;
+  z-index: 1;
+  height: 40px;
+  background: var(--color-surface);
   color: var(--color-text-primary);
+}
+
+/* Positioned, so screen-reader-only text inside scrolls with it instead of stretching the screen. */
+.page,
+.sheetBody {
+  position: relative;
+}
+
+.page {
+  padding: 20px 20px 16px;
+  background: var(--color-surface);
+}
+
+.page:focus-visible {
+  outline-offset: -2px;
 }
 
 .tab:focus-visible,
 .calloutClose:focus-visible {
   outline: 2px solid var(--color-focus);
-  outline-offset: 2px;
+  outline-offset: -2px;
 }
 
 .edge {
@@ -609,48 +1022,23 @@
 
 .edgeLabel {
   position: absolute;
-  padding: 1px 5px;
-  border-radius: 4px;
+  padding: 3px 8px;
+  border: 1px solid var(--color-border-default);
+  border-radius: 12px;
   background: var(--color-surface);
-  color: var(--color-text-secondary);
-  font: 500 10px/1.4 var(--font-mono), monospace;
-  font-variant-numeric: tabular-nums;
+  color: var(--color-text-primary);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 15px;
+  text-align: center;
   pointer-events: none;
   white-space: nowrap;
 }
 
-.edgeLabel[data-error="true"] {
+/* On its own line, so the pill leaves the arrow showing on both sides. */
+.edgeFail {
+  display: block;
   color: var(--color-state-saturated);
-}
-
-.badge {
-  margin-left: auto;
-  font: 600 12px/1 var(--font-mono), monospace;
-  font-variant-numeric: tabular-nums;
-}
-
-/* SPOF badge (docs/design §5.8): straddles the top border, never covers the label. */
-.spof {
-  position: absolute;
-  top: -9px;
-  left: 12px;
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  padding: 1px 6px;
-  border: 1px solid var(--color-state-saturated);
-  border-radius: 999px;
-  background: var(--color-surface);
-  color: var(--color-state-saturated);
-  font: 600 11px/1.3 var(--font-sans), sans-serif;
-  letter-spacing: 0.04em;
-}
-
-.downMark {
-  position: absolute;
-  top: var(--mark-top);
-  right: var(--mark-right);
-  color: var(--color-state-down);
 }
 
 .handle {
@@ -715,20 +1103,19 @@
   }
 }
 
-.pulse .shape {
+.pulse .back {
   animation: pulse 900ms ease-out;
 }
 
-/* Traces the node's own outline, whatever its shape. */
 @keyframes pulse {
   0% {
-    filter: drop-shadow(0 0 0 color-mix(in srgb, var(--color-primary) 80%, transparent));
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--color-primary) 80%, transparent);
   }
   30% {
-    filter: drop-shadow(0 0 8px color-mix(in srgb, var(--color-primary) 60%, transparent));
+    box-shadow: 0 0 0 8px color-mix(in srgb, var(--color-primary) 45%, transparent);
   }
   100% {
-    filter: drop-shadow(0 0 12px transparent);
+    box-shadow: 0 0 0 14px transparent;
   }
 }
 
@@ -814,12 +1201,41 @@
   flex: 1;
   min-height: 0;
   overflow: auto;
-  padding: 4px 16px 16px;
+  padding: 12px 16px 16px;
   border-top: 1px solid var(--color-border-subtle);
+}
+
+.sheetBody:has(> .tabs) {
+  padding: 0;
+}
+
+.sheetBody > .tabs {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  padding: 8px 12px 0;
+  background: var(--color-surface-sunken);
+}
+
+.sheetBody .tab,
+.sheetBody .tab[aria-selected="true"] {
+  height: 44px;
 }
 
 .sheet[data-snap="peek"] .sheetBody {
   visibility: hidden;
+}
+
+.flow :global(.react-flow__panel.react-flow__controls) {
+  overflow: hidden;
+  border-radius: 14px;
+  box-shadow: var(--collage-sheet);
+}
+
+.flow :global(.react-flow__controls .react-flow__controls-button) {
+  width: 36px;
+  height: 36px;
+  border-bottom: 0;
 }
 
 @media (max-width: 767px), (max-height: 500px) {
@@ -831,8 +1247,184 @@
   /* Empty board only (the board with components uses the sheet). */
   .panel {
     max-height: 180px;
-    border-left: 0;
     border-top: 1px solid var(--color-border-subtle);
+  }
+
+  .topbar .iconButton,
+  .sheet .iconButton {
+    width: 44px;
+    height: 44px;
+  }
+
+  .topbar .iconButton {
+    border-color: transparent;
+  }
+
+  .topbar .textButton,
+  .sheet .textButton {
+    height: 44px;
+  }
+
+  .name {
+    height: 44px;
+  }
+
+  .flow :global(.react-flow__panel.react-flow__controls) {
+    flex-direction: column;
+    margin: 8px;
+  }
+
+  .flow :global(.react-flow__controls .react-flow__controls-button) {
+    width: 44px;
+    height: 44px;
+  }
+}
+
+/* The name gives way to the actions on narrow phones; the link keeps its accessible name. */
+@media (max-width: 520px) {
+  .brand span {
+    display: none;
+  }
+
+  .topActions {
+    gap: 0;
+  }
+}
+
+/* The sheet and its Interview tab already say so; the board's name needs the room. */
+@media (max-width: 379px) {
+  .modeTag {
+    display: none;
+  }
+}
+
+/* Larger screens: the canvas fills the window and everything else floats on it. */
+@media (min-width: 768px) and (min-height: 501px) {
+  .main {
+    position: absolute;
+    inset: 0;
+    display: block;
+  }
+
+  .canvas {
+    height: 100%;
+  }
+
+  .topbar {
+    align-self: flex-start;
+    max-width: calc(100% - var(--side) - 152px);
+    height: 48px;
+    margin: 16px 0 0 16px;
+    padding: 0 6px 0 16px;
+    border: 0;
+    border-radius: 24px;
+    box-shadow: var(--collage-sheet);
+  }
+
+  .name {
+    flex: 0 1 auto;
+    min-width: 6ch;
+    field-sizing: content;
+  }
+
+  .banner {
+    align-self: flex-start;
+    max-width: calc(100% - var(--side) - 16px);
+    margin: 8px 0 0 16px;
+    border-radius: 16px;
+    box-shadow: var(--collage-sheet);
+  }
+
+  .panel,
+  .binder {
+    position: absolute;
+    top: 16px;
+    right: 16px;
+    bottom: 16px;
+    z-index: 1;
+    width: calc(var(--side) - 32px);
+  }
+
+  .panel,
+  .page {
+    border-radius: 18px;
+    box-shadow: var(--collage-sheet);
+  }
+
+  .binder > .tabs {
+    padding: 0 14px;
+  }
+
+  .page {
+    flex: 1;
+    min-height: 0;
+    overflow: auto;
+  }
+
+  .bottom {
+    position: absolute;
+    right: var(--side);
+    bottom: 16px;
+    left: 16px;
+    z-index: 4;
+    display: flex;
+    align-items: flex-end;
+    justify-content: center;
+    gap: 12px;
+    padding-inline: 48px;
+    pointer-events: none;
+  }
+
+  .bottom > * {
+    pointer-events: auto;
+  }
+
+  .canvasHint {
+    left: calc((100% - var(--side)) / 2);
+  }
+
+  .empty {
+    max-width: min(560px, calc(100% - var(--side) - 32px));
+    margin: 0 0 0 max(16px, calc((100% - var(--side) - 560px) / 2));
+  }
+
+  .flow :global(.react-flow__panel.react-flow__controls) {
+    right: var(--side);
+    left: auto;
+    margin: 22px 0 0;
+  }
+}
+
+/* No room for both in one row: the dock stands on the command bar. */
+@media (min-width: 768px) and (max-width: 1199px) and (min-height: 501px) {
+  .screen {
+    --side: 340px;
+  }
+
+  .binder > .tabs {
+    gap: 3px;
+    padding: 0 8px;
+  }
+
+  .binder .tab {
+    padding: 0 4px;
+    font-size: 12px;
+  }
+
+  .bottom {
+    flex-direction: column;
+    align-items: stretch;
+    gap: 8px;
+  }
+
+  .dock {
+    align-self: flex-start;
+  }
+}
+
+@media (min-width: 768px) and (max-width: 959px) and (min-height: 501px) {
+  .bottom {
+    padding-inline: 0;
   }
 }
 
@@ -841,7 +1433,7 @@
     transition: none;
   }
 
-  .pulse .shape {
+  .pulse .back {
     animation: none;
   }
 

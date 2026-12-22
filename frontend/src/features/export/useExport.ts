@@ -2,6 +2,7 @@
 
 import { useReactFlow } from "@xyflow/react";
 import type { Box } from "@archie/simulator/export";
+import { NODE_HEIGHT, NODE_WIDTH } from "../board/layout";
 import { useBoardStore } from "../store/board.store";
 export type ExportKind = "json" | "mermaid" | "doc" | "svg" | "png";
 
@@ -25,7 +26,7 @@ export function useExport() {
     const layout: Record<string, Box> = {};
     for (const n of getNodes()) {
       if (n.hidden) continue;
-      layout[n.id] = { x: n.position.x, y: n.position.y, width: n.measured?.width ?? 180, height: n.measured?.height ?? 68 };
+      layout[n.id] = { x: n.position.x, y: n.position.y, width: n.measured?.width ?? NODE_WIDTH, height: n.measured?.height ?? NODE_HEIGHT };
     }
     try {
       const { exportBoard } = await import("./exportBoard");

@@ -1,107 +1,230 @@
 .panel {
   display: grid;
-  gap: 20px;
+  container-type: inline-size;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 24px;
+  /* The sans has no Greek: the serif comes next so ρ is drawn by it, not by Arial. */
+  font-family: "Schibsted Grotesk", "Source Serif 4", var(--font-sans);
+  overflow-wrap: anywhere;
 }
 
 .heading {
   margin: 0 0 8px;
-  font-size: 13px;
-  font-weight: 600;
-  color: var(--color-text-primary);
+  font-family: var(--font-serif);
+  font-size: 19px;
+  font-weight: 400;
+  line-height: 1.25;
+  letter-spacing: -0.015em;
 }
 
 .workload {
   margin: 0;
-  font: 600 15px/1.4 var(--font-mono), monospace;
-  font-variant-numeric: tabular-nums;
+  font-size: 17px;
+  line-height: 1.4;
+  font-family: var(--font-serif);
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
 .hint {
   margin: 4px 0 0;
-  font-size: 13px;
+  font-size: 14px;
+  line-height: 1.5;
   color: var(--color-text-secondary);
 }
 
-.stats {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  margin: 0 0 12px;
+.dial {
+  position: relative;
+  max-width: 300px;
+  margin: 4px auto 18px;
 }
 
-.stats div {
-  display: grid;
-  gap: 2px;
+.arc {
+  display: block;
+  width: 100%;
 }
 
-.stats dt {
-  font-size: 12px;
-  color: var(--color-text-secondary);
+.arc line {
+  stroke: var(--color-border-default);
+  stroke-width: 3.5;
+  stroke-linecap: round;
+  transition: stroke 250ms ease-out;
 }
 
-.stats dd {
+.arc line[data-on] {
+  stroke: var(--color-text-primary);
+}
+
+.dial[data-bad] line[data-on] {
+  stroke: var(--color-state-saturated);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .arc line {
+    transition: none;
+  }
+}
+
+/* Number first on screen, label under it, both inside the arc. */
+.reading {
+  position: absolute;
+  inset: auto 0 0;
+  display: flex;
+  flex-direction: column-reverse;
+  align-items: center;
   margin: 0;
-  font: 600 16px/1.2 var(--font-mono), monospace;
-  font-variant-numeric: tabular-nums;
 }
 
-.stats dd[data-bad="true"] {
+.reading dt {
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+
+.reading dd {
+  margin: 0;
+  font-size: 54px;
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  font-family: var(--font-serif);
+  font-variant-numeric: lining-nums tabular-nums;
+  font-variation-settings: var(--serif-opsz);
+}
+
+.reading dd[data-bad="true"] {
   color: var(--color-state-saturated);
 }
 
-.latency {
-  width: 100%;
-  border-collapse: collapse;
+.totals {
+  display: grid;
+  grid-template-columns: minmax(0, 5fr) minmax(0, 6fr);
+  gap: 10px;
+  margin: 0 0 14px;
+}
+
+.throughput,
+.cost,
+.reads,
+.writes {
+  padding: 10px 12px 12px;
+  border-radius: 4px;
+  background: url("/home/paper-grain.webp") 0 0 / 240px, var(--tile);
+  box-shadow: inset 0 0 0 1px var(--collage-rim), var(--collage-lift);
+  color: var(--collage-ink);
+}
+
+.throughput { --tile: var(--collage-sky); }
+.cost { --tile: var(--collage-butter); }
+.reads { --tile: var(--collage-green); }
+.writes { --tile: var(--collage-periwinkle); }
+
+.totals dt,
+.latency dt {
   font-size: 13px;
-  font-variant-numeric: tabular-nums;
 }
 
-.latency th,
-.latency td {
-  padding: 4px 0;
-  text-align: right;
-  border-bottom: 1px solid var(--color-border-subtle);
+.totals dd,
+.latency dd {
+  margin: 0;
+  line-height: 1.2;
+  font-family: var(--font-serif);
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
-.latency th:first-child {
-  text-align: left;
-  font-weight: 500;
+.totals dd {
+  margin-top: 4px;
+  font-size: clamp(18px, 8cqi, 26px);
+  white-space: nowrap;
+  letter-spacing: -0.02em;
+  font-variation-settings: var(--serif-opsz);
+}
+
+.label {
+  margin: 0 0 6px;
+  font-size: 13px;
   color: var(--color-text-secondary);
 }
 
-.latency thead th {
-  font-weight: 500;
-  color: var(--color-text-secondary);
+.latency {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 10px;
 }
 
-.latency td {
-  font-family: var(--font-mono), monospace;
+.latency h4 {
+  margin: 0 0 6px;
+  font-family: var(--font-serif);
+  font-size: 17px;
+  font-weight: 400;
+}
+
+.latency dl {
+  display: grid;
+  gap: 3px;
+  margin: 0;
+}
+
+.latency dl div {
+  display: flex;
+  justify-content: space-between;
+  align-items: baseline;
+  gap: 8px;
+}
+
+.latency dd {
+  font-size: 16px;
+}
+
+/* The tail is what users feel, so p99 is the large one. */
+.latency dl div:last-child {
+  margin-top: 4px;
+  padding-top: 6px;
+  border-top: 1px solid color-mix(in srgb, var(--collage-ink) 22%, transparent);
+}
+
+.latency dl div:last-child dd {
+  font-size: clamp(20px, 8cqi, 28px);
+  white-space: nowrap;
+  font-variation-settings: var(--serif-opsz);
+}
+
+/* The same slip of paper as the review findings. */
+.note {
+  composes: card from "../review/review.module.css";
+}
+
+.note[data-bad] {
+  --tone: var(--color-state-saturated);
+}
+
+.note[data-bad] .heading {
+  color: var(--tone);
+}
+
+.note .hint {
+  margin: 0;
 }
 
 .explain {
   margin: 0;
-  font-size: 14px;
-  line-height: 1.5;
+  font-size: 15px;
+  line-height: 1.55;
 }
 
 .list {
   display: grid;
-  gap: 4px;
+  gap: 6px;
   margin: 0;
   padding-left: 18px;
-  font-size: 14px;
+  font-size: 15px;
 }
 
-.blast {
-  padding: 12px;
-  border: 1px solid color-mix(in srgb, var(--color-state-saturated) 40%, var(--color-border-subtle));
-  border-radius: var(--radius-md);
-  background: color-mix(in srgb, var(--color-state-saturated) 6%, var(--color-surface));
+.delta,
+.num {
+  font-family: var(--font-serif);
+  font-variant-numeric: lining-nums tabular-nums;
 }
 
-.delta {
-  font-family: var(--font-mono), monospace;
-  font-variant-numeric: tabular-nums;
+.num {
+  color: var(--color-state-saturated);
 }
 
 .srOnly {
@@ -110,9 +233,4 @@
   height: 1px;
   overflow: hidden;
   clip: rect(0 0 0 0);
-}
-
-.num {
-  font-family: var(--font-mono), monospace;
-  font-variant-numeric: tabular-nums;
 }

@@ -1,9 +1,10 @@
 "use client";
 
 import { forwardRef, useId, useState } from "react";
-import { LinkBreak } from "@phosphor-icons/react/dist/ssr";
+import { ArrowsLeftRight, LinkBreak } from "@phosphor-icons/react/dist/ssr";
 import {
   CATALOG,
+  FAMILY,
   PROP_BOUNDS,
   effectiveProps,
   type ArchNode,
@@ -53,6 +54,8 @@ const NULLABLE = new Set<NumericProp>([
 ]);
 
 const TRAFFIC_LABEL = { all: "all traffic", read: "reads", write: "writes" } as const;
+const REQUESTS_LABEL = { all: "all requests", read: "reads only", write: "writes only" } as const;
+const DIRECTION_LABEL = { to: "Sending", from: "Receiving" } as const;
 
 /** Bounds from the simulator's PROP_BOUNDS, the table its schemas are built from: one rulebook. */
 function bounds(prop: NumericProp): { min?: number; max?: number; int: boolean } {
@@ -481,7 +484,6 @@ export function ConnectForm({
   graph: Graph;
   onConnect(from: string, to: string, traffic: Traffic): boolean;
 }) {
-  const id = useId();
   // Entry points send traffic on; anything else that nothing calls yet most likely receives it.
   const entry = ENTRY_KINDS.has(node.kind) || graph.edges.some((e) => e.to === node.id);
   const [direction, setDirection] = useState<"to" | "from">(entry ? "to" : "from");
@@ -497,6 +499,32 @@ export function ConnectForm({
   const chosen = options.some((n) => n.id === target) ? target : (options[0]?.id ?? "");
   if (graph.nodes.length < 2) return null;
 
+  const full = "Already connected to everything";
+  const picked = options.find((n) => n.id === chosen);
+  const self = (
+    <span key="self" className={styles.self} data-family={FAMILY[node.kind]}>
+      {node.label}
+    </span>
+  );
+  const other = (
+    <span key="other" className={styles.pick} data-family={picked && FAMILY[picked.kind]} data-text={picked?.label ?? full}>
+      <select
+        aria-label="Component"
+        value={chosen}
+        onChange={(e) => setTarget(e.currentTarget.value)}
+        disabled={options.length === 0}
+      >
+        {options.length === 0 && <option value="">{full}</option>}
+        {options.map((n) => (
+          <option key={n.id} value={n.id}>
+            {n.label}
+          </option>
+        ))}
+      </select>
+    </span>
+  );
+  const [sender, receiver] = direction === "to" ? [self, other] : [other, self];
+
   return (
     <form
       className={styles.connect}
@@ -508,41 +536,32 @@ export function ConnectForm({
         if (onConnect(from, to, traffic)) setTarget("");
       }}
     >
-      <label className={styles.field}>
-        <span className={styles.fieldLabel}>Direction</span>
-        <select className={styles.input} value={direction} onChange={(e) => setDirection(e.currentTarget.value as "to" | "from")}>
-          <option value="to">{node.label} sends to</option>
-          <option value="from">{node.label} receives from</option>
+      {/* Outside the sentence so it never moves (or loses focus) when the two ends swap. */}
+      <span className={styles.swap} data-text={DIRECTION_LABEL[direction]}>
+        <ArrowsLeftRight size={14} weight="bold" aria-hidden />
+        <select aria-label="Direction" value={direction} onChange={(e) => setDirection(e.currentTarget.value as "to" | "from")}>
+          <option value="to">{DIRECTION_LABEL.to}</option>
+          <option value="from">{DIRECTION_LABEL.from}</option>
         </select>
-      </label>
-      <label className={styles.field}>
-        <span className={styles.fieldLabel} id={`${id}-target`}>
-          Component
+      </span>
+      <div className={styles.sentence}>
+        {sender}
+        <span key="traffic" className={styles.phrase}>
+          sends
+          <span className={styles.pick} data-text={REQUESTS_LABEL[traffic]}>
+            <select aria-label="Traffic" value={traffic} onChange={(e) => setTraffic(e.currentTarget.value as Traffic)}>
+              <option value="all">{REQUESTS_LABEL.all}</option>
+              <option value="read">{REQUESTS_LABEL.read}</option>
+              <option value="write">{REQUESTS_LABEL.write}</option>
+            </select>
+          </span>
         </span>
-        <select
-          className={styles.input}
-          value={chosen}
-          onChange={(e) => setTarget(e.currentTarget.value)}
-          disabled={options.length === 0}
-          aria-labelledby={`${id}-target`}
-        >
-          {options.length === 0 && <option value="">Already connected to everything</option>}
-          {options.map((n) => (
-            <option key={n.id} value={n.id}>
-              {n.label}
-            </option>
-          ))}
-        </select>
-      </label>
-      <label className={styles.field}>
-        <span className={styles.fieldLabel}>Traffic</span>
-        <select className={styles.input} value={traffic} onChange={(e) => setTraffic(e.currentTarget.value as Traffic)}>
-          <option value="all">All requests</option>
-          <option value="read">Reads only</option>
-          <option value="write">Writes only</option>
-        </select>
-      </label>
-      <button type="submit" className={styles.button} disabled={!chosen}>
+        <span key="to" className={styles.phrase}>
+          to
+          {receiver}
+        </span>
+      </div>
+      <button type="submit" className={styles.submit} disabled={!chosen}>
         Connect
       </button>
     </form>

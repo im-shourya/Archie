@@ -1,6 +1,6 @@
 "use client";
 
-import { CaretDown, Plus } from "@phosphor-icons/react/dist/ssr";
+import { Plus } from "@phosphor-icons/react/dist/ssr";
 import { CATALOG, uniqueLabel, type NodeKind } from "@archie/simulator";
 import { KindIcon } from "@/components/icons/KindIcon";
 import { useBoardStore } from "../store/board.store";
@@ -34,13 +34,13 @@ export function AddMenu({ compact }: { compact: boolean }) {
     <OverflowMenu
       label="Add component"
       iconOnly={compact}
-      buttonClassName={compact ? styles.iconButton : styles.textButton}
+      buttonClassName={compact ? styles.iconButton : `${styles.tile} ${styles.sky}`}
       trigger={
         compact ? (
           <Plus size={16} aria-hidden />
         ) : (
           <>
-            <Plus size={16} aria-hidden /> Add <CaretDown size={14} aria-hidden />
+            <Plus size={22} aria-hidden /> <span className={styles.tip}>Add</span>
           </>
         )
       }

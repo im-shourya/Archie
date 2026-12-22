@@ -1,12 +1,14 @@
 "use client";
 
 import Link from "next/link";
+import { useEffect, useState } from "react";
 import { ArrowCounterClockwise, Cloud, Copy } from "@phosphor-icons/react/dist/ssr";
 import type { Graph, Problem, SloCheck } from "@archie/simulator";
 import { useBoardStore } from "../store/board.store";
 import { SloChecklist } from "./InterviewPanel";
 import type { RubricItem, Scorecard as ScorecardData } from "./state";
 import styles from "./interview.module.css";
+import paper from "./scorecard.module.css";
 
 /**
  * Scorecard (FR-053, docs/design §5.6). Checks are computed by the simulator; the rubric is the
@@ -36,6 +38,44 @@ function RubricBar({ item }: { item: RubricItem }) {
       {[1, 2, 3, 4, 5].map((n) => (
         <span key={n} className={styles.segment} data-filled={n <= item.score || undefined} />
       ))}
+    </span>
+  );
+}
+
+const penMark = (className: string, d: string) => (
+  <svg className={`${className} ${paper.mark}`} viewBox="0 0 20 20" width={18} height={18} aria-hidden>
+    <path d={d} />
+  </svg>
+);
+
+/** Hand-drawn marks for the printed checklist; each row's accessible name carries the state. */
+const PEN_MARKS = {
+  pass: ({ className }: { className: string }) =>
+    penMark(className, "M3 11c2 1 3.5 3 4.5 5C10 10 13 6 18 3"),
+  fail: ({ className }: { className: string }) =>
+    penMark(className, "M4 4.5c4 3 8 7 12 11.5M16.5 4C12 7.5 8 11.5 4 16.5"),
+  na: ({ className }: { className: string }) => penMark(className, "M4 10.5c4-1 8 .5 12-.5"),
+};
+
+// Scorecards already stamped, so reopening the tab doesn't replay the landing.
+const stamped = new Set<number>();
+
+/** The result, inked. Hidden from screen readers: the SLO count below already says it. */
+function Stamp({ at, passed, total }: { at: number; passed: number; total: number }) {
+  const [land] = useState(() => !stamped.has(at));
+  useEffect(() => void stamped.add(at), [at]);
+  return (
+    <span className={paper.stamp} data-land={land || undefined} aria-hidden="true">
+      {total > 0 && passed === total ? (
+        <>
+          <b>
+            {passed} of {total}
+          </b>
+          passed
+        </>
+      ) : (
+        <b>Try again</b>
+      )}
     </span>
   );
 }
@@ -97,84 +137,123 @@ export function Scorecard({
   const label = (id: string) => graph.nodes.find((n) => n.id === id)?.label ?? id;
 
   return (
-    <section className={styles.panel} aria-labelledby="scorecard-title" data-testid="scorecard">
-      <h3 id="scorecard-title" ref={headingRef} tabIndex={-1} className={styles.scoreTitle}>
-        Scorecard · {problem.title.replace(/^Design (a |an )?/, "")}
-      </h3>
-      <div className={styles.overall}>
-        <span className={styles.overallScore} data-testid="overall">
-          {card ? card.overall.toFixed(1) : "–"}
-          <span className={styles.outOf}> / 5</span>
-        </span>
-        <span className={styles.note}>
+    <section className={paper.paper} aria-labelledby="scorecard-title" data-testid="scorecard">
+      <header className={paper.head}>
+        <h3 id="scorecard-title" ref={headingRef} tabIndex={-1} className={paper.title}>
+          Scorecard · {problem.title.replace(/^Design (a |an )?/, "")}
+        </h3>
+        <div className={paper.result}>
+          <span className={paper.overall} data-testid="overall">
+            {card ? card.overall.toFixed(1) : "–"}
+            <span className={paper.outOf}> / 5</span>
+            {card && (
+              <svg
+                className={paper.circle}
+                viewBox="0 0 200 100"
+                preserveAspectRatio="none"
+                aria-hidden="true"
+              >
+                <path d="M152 14C118 2 62 3 31 17C4 30-1 62 21 79C47 98 126 101 169 86C198 75 205 44 184 25C166 9 124 4 82 9" />
+              </svg>
+            )}
+          </span>
+          {card && <Stamp at={card.at} passed={passed} total={shown.length} />}
+        </div>
+        <p className={paper.tally}>
           {passed} of {shown.length} SLOs passed
           <br />
           Average of the five rubric scores
-        </span>
-      </div>
+        </p>
+      </header>
 
-      <SloChecklist checks={shown} pending={false} />
+      <SloChecklist checks={shown} pending={false} icons={PEN_MARKS} />
 
-      <section className={styles.rubric} aria-labelledby="rubric-heading">
+      <section className={paper.rubric} aria-labelledby="rubric-heading">
         <h3 id="rubric-heading" className={styles.heading}>
           <Cloud size={12} weight="bold" aria-hidden className={styles.aiIcon} /> AI · Rubric
         </h3>
-        {state === "scoring" && <p className={styles.thinking}>scoring…</p>}
+        {state === "scoring" && (
+          <div className={paper.marking}>
+            <p className={styles.thinking}>scoring…</p>
+            <span aria-hidden="true" />
+            <span aria-hidden="true" />
+            <span aria-hidden="true" />
+          </div>
+        )}
         {state === "error" && (
-          <p className={styles.error} role="alert">
+          <p className={paper.error} role="alert">
             Rubric unavailable.{" "}
-            <button type="button" className={styles.linkButton} onClick={onRetry}>
+            <button type="button" className={paper.link} onClick={onRetry}>
               Retry
             </button>
           </p>
         )}
         {card && (
-          <ol className={styles.rubricList}>
-            {card.rubric.map((item) => (
-              <li key={item.dimension} data-testid={`rubric-${item.dimension}`}>
-                <div className={styles.rubricHead}>
-                  <span>{DIMENSION_LABEL[item.dimension]}</span>
-                  <RubricBar item={item} />
-                  <span className={styles.rubricScore}>{item.score}</span>
-                </div>
-                {item.unsupported ? (
-                  <p className={styles.note}>not enough evidence</p>
-                ) : (
-                  <p className={styles.evidence}>{item.evidence}</p>
-                )}
-                {!item.unsupported && item.nodeIds.length > 0 && (
-                  <div className={styles.chips}>
-                    {item.nodeIds.map((id) => (
-                      <button
-                        key={id}
-                        type="button"
-                        className={styles.chip}
-                        onMouseEnter={() => setFocus([id])}
-                        onMouseLeave={() => setFocus([])}
-                        onFocus={() => setFocus([id])}
-                        onBlur={() => setFocus([])}
-                      >
-                        {label(id)}
-                      </button>
-                    ))}
+          <ol className={paper.answers}>
+            {card.rubric.map((item) => {
+              const mark = item.unsupported
+                ? "none"
+                : item.score >= 4
+                  ? "strong"
+                  : item.score <= 2
+                    ? "weak"
+                    : undefined;
+              return (
+                <li key={item.dimension} data-mark={mark} data-testid={`rubric-${item.dimension}`}>
+                  <div className={paper.answerHead}>
+                    <span className={paper.skill}>
+                      <span className={paper.name}>
+                        {DIMENSION_LABEL[item.dimension]}
+                        {mark === "weak" && (
+                          <svg viewBox="0 0 100 8" preserveAspectRatio="none" aria-hidden="true">
+                            <path d="M1 5C22 2 40 6 62 4S90 3 99 2M14 7c20-2 42 0 66-2" />
+                          </svg>
+                        )}
+                      </span>
+                      {mark === "weak" && <em className={paper.margin}>needs work</em>}
+                    </span>
+                    <RubricBar item={item} />
+                    <span className={paper.score}>{item.score}</span>
                   </div>
-                )}
-              </li>
-            ))}
+                  {item.unsupported ? (
+                    <p className={paper.unsupported}>not enough evidence</p>
+                  ) : (
+                    <p className={paper.evidence}>{item.evidence}</p>
+                  )}
+                  {!item.unsupported && item.nodeIds.length > 0 && (
+                    <div className={styles.chips}>
+                      {item.nodeIds.map((id) => (
+                        <button
+                          key={id}
+                          type="button"
+                          className={styles.chip}
+                          onMouseEnter={() => setFocus([id])}
+                          onMouseLeave={() => setFocus([])}
+                          onFocus={() => setFocus([id])}
+                          onBlur={() => setFocus([])}
+                        >
+                          {label(id)}
+                        </button>
+                      ))}
+                    </div>
+                  )}
+                </li>
+              );
+            })}
           </ol>
         )}
       </section>
 
       {card && (
-        <section aria-labelledby="summary-heading">
+        <section className={paper.summary} aria-labelledby="summary-heading">
           <h3 id="summary-heading" className={styles.heading}>
             Summary
           </h3>
-          <p className={styles.evidence}>{card.summary}</p>
+          <p>{card.summary}</p>
         </section>
       )}
 
-      <div className={styles.answerActions}>
+      <div className={paper.actions}>
         {card && (
           <button
             type="button"
@@ -192,7 +271,7 @@ export function Scorecard({
         <Link href="/interview" className={styles.secondary}>
           <ArrowCounterClockwise size={16} aria-hidden /> Practice again
         </Link>
-        <button type="button" className={styles.linkButton} onClick={onResume}>
+        <button type="button" className={paper.link} onClick={onResume}>
           Resume editing
         </button>
       </div>

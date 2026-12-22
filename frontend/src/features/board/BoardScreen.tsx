@@ -1,7 +1,7 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowArcLeft, ArrowArcRight, ArrowLeft, CaretDown, DownloadSimple, Flag, ListMagnifyingGlass, PencilSimpleLine, ShareNetwork } from "@phosphor-icons/react/dist/ssr";
+import { ArrowArcLeft, ArrowArcRight, ArrowLeft, DownloadSimple, Flag, ListMagnifyingGlass, PencilSimpleLine, ShareNetwork } from "@phosphor-icons/react/dist/ssr";
 import { LogoMark } from "@/components/brand/LogoMark";
 import { percent } from "@/lib/format";
 import { isTyping } from "@/lib/keyboard";
@@ -39,11 +39,16 @@ const ReviewPanel = dynamic(() => import("../review/ReviewPanel").then((m) => m.
   ssr: false,
 });
 const ChatPanel = dynamic(() => import("../chat/ChatPanel").then((m) => m.ChatPanel), { ssr: false });
+const Dithered404 = dynamic(() => import("@/features/notfound/Dithered404").then((m) => m.Dithered404), {
+  ssr: false,
+  loading: () => <div className={notFound.small} />,
+});
 // Interview UI loads only on interview boards (NFR-015).
 const InterviewPanel = dynamic(
   () => import("../interview/InterviewPanel").then((m) => m.InterviewPanel),
   { ssr: false },
 );
+import notFound from "@/features/notfound/notfound.module.css";
 import styles from "./board.module.css";
 
 /** Board shortcuts (docs/05 · Keyboard). Lives inside the provider to read the selection. */
@@ -155,6 +160,7 @@ function PanelTabs({
           id={`tab-${t}`}
           aria-selected={tab === t}
           aria-controls="side-panel-body"
+          data-tab={t}
           className={styles.tab}
           onClick={() => onChange(t)}
         >
@@ -242,7 +248,8 @@ function SimulatedBoard({ graph, tab, onTab, problem, interview }: BoardProps) {
         }}
       />
       {/* Review renders inside the tab panel, so the tabs' aria-controls always resolves. */}
-      <div id="side-panel-body" role="tabpanel" aria-labelledby={`tab-${tab}`}>
+      {/* Focusable because it scrolls, and Metrics has nothing else to focus. */}
+      <div id="side-panel-body" role="tabpanel" aria-labelledby={`tab-${tab}`} tabIndex={0} className={styles.page}>
         {reviewOpen && <ReviewPanel graph={graph} problem={problem} />}
         {!reviewOpen && (
           <>
@@ -331,7 +338,7 @@ function SimulatedBoard({ graph, tab, onTab, problem, interview }: BoardProps) {
           {body}
         </BottomSheet>
       ) : (
-        <aside className={styles.panel} aria-label="Side panel">
+        <aside className={styles.binder} aria-label="Side panel">
           {body}
         </aside>
       )}
@@ -347,10 +354,11 @@ interface TopActionsProps {
   onRename(): void;
 }
 
-/** Top-bar actions (docs/design §5.9). Inside the React Flow provider: exports read the layout. */
+/** The board's actions: a dock of paper tiles, or icon buttons in the phone top bar (docs/design §5.9). Inside the React Flow provider: exports read the layout. */
 function TopActions({ compact, interview, hasNodes, onFinish, onRename }: TopActionsProps) {
   const undo = useBoardStore((s) => s.undo);
   const redo = useBoardStore((s) => s.redo);
+  const reviewOpen = useBoardStore((s) => s.reviewOpen);
   const setReviewOpen = useBoardStore((s) => s.setReviewOpen);
   const notify = useBoardStore((s) => s.notify);
   const canUndo = useBoardStore((s) => s.undoStack.length > 0);
@@ -372,19 +380,19 @@ function TopActions({ compact, interview, hasNodes, onFinish, onRename }: TopAct
   }));
 
   return (
-    <div className={styles.topActions}>
+    <div className={compact ? styles.topActions : styles.dock}>
       <AddMenu compact={compact} />
       {!compact && hasNodes && (
         <>
-          <button type="button" className={styles.textButton} onClick={share}>
-            <ShareNetwork size={16} aria-hidden /> Share
+          <button type="button" className={`${styles.tile} ${styles.periwinkle}`} onClick={share}>
+            <ShareNetwork size={22} aria-hidden /> <span className={styles.tip}>Share</span>
           </button>
           <OverflowMenu
             label="Export"
-            buttonClassName={styles.textButton}
+            buttonClassName={`${styles.tile} ${styles.butter}`}
             trigger={
               <>
-                <DownloadSimple size={16} aria-hidden /> Export <CaretDown size={14} aria-hidden />
+                <DownloadSimple size={22} aria-hidden /> <span className={styles.tip}>Export</span>
               </>
             }
             items={exportItems}
@@ -392,39 +400,42 @@ function TopActions({ compact, interview, hasNodes, onFinish, onRename }: TopAct
         </>
       )}
       {!compact && interview && (
-        <button type="button" className={styles.textButton} onClick={onFinish}>
-          <Flag size={16} aria-hidden /> Finish
+        <button type="button" className={`${styles.tile} ${styles.green}`} onClick={onFinish}>
+          <Flag size={22} aria-hidden /> <span className={styles.tip}>Finish</span>
         </button>
       )}
       {!compact && !interview && hasNodes && (
         <button
           type="button"
-          className={styles.textButton}
+          className={`${styles.tile} ${styles.green}`}
+          data-active={reviewOpen || undefined}
           onClick={() => setReviewOpen(true)}
           title="Review the design (R)"
         >
-          <ListMagnifyingGlass size={16} aria-hidden /> Review
+          <ListMagnifyingGlass size={22} aria-hidden /> <span className={styles.tip}>Review</span>
         </button>
       )}
       <button
         type="button"
-        className={styles.iconButton}
+        className={compact ? styles.iconButton : styles.tile}
         onClick={undo}
         disabled={!canUndo}
         aria-label="Undo"
         title="Undo (⌘Z)"
       >
-        <ArrowArcLeft size={16} aria-hidden />
+        <ArrowArcLeft size={compact ? 16 : 22} aria-hidden />
+        {!compact && <span className={styles.tip}>Undo</span>}
       </button>
       <button
         type="button"
-        className={styles.iconButton}
+        className={compact ? styles.iconButton : styles.tile}
         onClick={redo}
         disabled={!canRedo}
         aria-label="Redo"
         title="Redo (⇧⌘Z)"
       >
-        <ArrowArcRight size={16} aria-hidden />
+        <ArrowArcRight size={compact ? 16 : 22} aria-hidden />
+        {!compact && <span className={styles.tip}>Redo</span>}
       </button>
       {compact && (
         <OverflowMenu
@@ -477,6 +488,7 @@ export function BoardScreen({ id }: { id: string }) {
   if (status === "missing") {
     return (
       <main className={styles.message}>
+        <Dithered404 className={notFound.small} />
         <h1>Board not found</h1>
         <p className={styles.muted}>It may have been deleted, or it lives in another browser.</p>
         <Link href="/" className={styles.button}>
@@ -493,6 +505,19 @@ export function BoardScreen({ id }: { id: string }) {
       </main>
     );
   }
+
+  const actions = (
+    <TopActions
+      compact={compact}
+      interview={!!problem}
+      hasNodes={board.graph.nodes.length > 0}
+      onFinish={finish}
+      onRename={() => {
+        nameInput.current?.focus();
+        nameInput.current?.select();
+      }}
+    />
+  );
 
   return (
     <ReactFlowProvider>
@@ -517,16 +542,7 @@ export function BoardScreen({ id }: { id: string }) {
               if (e.key === "Enter") e.currentTarget.blur();
             }}
           />
-          <TopActions
-            compact={compact}
-            interview={!!problem}
-            hasNodes={board.graph.nodes.length > 0}
-            onFinish={finish}
-            onRename={() => {
-              nameInput.current?.focus();
-              nameInput.current?.select();
-            }}
-          />
+          {compact && actions}
         </header>
         {!persistent && (
           <p className={styles.banner} role="status">
@@ -539,7 +555,7 @@ export function BoardScreen({ id }: { id: string }) {
               <section className={styles.canvas} aria-label="Board">
                 <EmptyBoard />
               </section>
-              <aside className={styles.panel} aria-label="Side panel">
+              <aside className={styles.panel} aria-label="Side panel" tabIndex={0}>
                 <h2 className={styles.panelTitle}>History</h2>
                 <EventLog events={events} />
               </aside>
@@ -554,7 +570,10 @@ export function BoardScreen({ id }: { id: string }) {
             />
           )}
         </main>
-        <CommandBar />
+        <div className={styles.bottom} data-bottom-bar>
+          {!compact && actions}
+          <CommandBar />
+        </div>
       </div>
     </ReactFlowProvider>
   );

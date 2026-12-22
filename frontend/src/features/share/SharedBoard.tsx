@@ -88,7 +88,7 @@ function SharedView({ board }: { board: Shared }) {
               {metrics}
             </BottomSheet>
           ) : (
-            <aside className={styles.panel} aria-label="Side panel">
+            <aside className={styles.panel} aria-label="Side panel" tabIndex={0}>
               <h2 className={styles.panelTitle}>Metrics</h2>
               {metrics}
             </aside>

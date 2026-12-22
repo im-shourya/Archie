@@ -16,6 +16,8 @@ import { useSimulation } from "../board/useSimulation";
 import { useSpofScan } from "../board/useSpofScan";
 import { flushWrites } from "../store/board.store";
 import styles from "../board/board.module.css";
+import { Dithered404 } from "@/features/notfound/Dithered404";
+import notFound from "@/features/notfound/notfound.module.css";
 import replayStyles from "./replay.module.css";
 
 /** Session replay (FR-044, UF-13): scrub or play through the board's change log, read-only. */
@@ -136,7 +138,7 @@ function ReplayView({ board, events }: { board: Board; events: BoardEvent[] }) {
               {panel}
             </BottomSheet>
           ) : (
-            <aside className={styles.panel} aria-label="Replay controls">
+            <aside className={styles.panel} aria-label="Replay controls" tabIndex={0}>
               <h2 className={styles.panelTitle}>Replay</h2>
               {panel}
             </aside>
@@ -173,6 +175,7 @@ export function ReplayScreen({ id }: { id: string }) {
   if (state.status === "missing") {
     return (
       <main className={styles.message}>
+        <Dithered404 className={notFound.small} />
         <h1>Board not found</h1>
         <p className={styles.muted}>It may have been deleted, or it lives in another browser.</p>
         <Link href="/" className={styles.button}>
