@@ -21,7 +21,7 @@ Archie is a system-design board you talk to. You describe changes out loud ("fiv
 
 ![The three-tier template at 50,000 requests per second: Postgres is saturated at ρ 1.40 and the bottleneck note explains why](docs/assets/board-bottleneck.png)
 
-> Built by voice with [Wispr Flow](https://ref.wisprflow.ai/hhg) for Hacker House Goa 2026. **Status:** Phases 0–7 are done and the app is deployed (1.2.0: chat with conversation memory, diagram shapes and logos); Phase 8 (record and submit) is next ([roadmap](docs/29-roadmap.md), [project state](docs/31-project-state.md)).
+> Built by voice with [Wispr Flow](https://ref.wisprflow.ai/hhg) for Hacker House Goa 2026. **Status:** Phases 0–7 are done and the app is deployed (1.2.0: chat with conversation memory, diagram shapes and logos); Phase 8 (record and submit) is next.
 
 ## What works today
 
@@ -40,7 +40,7 @@ Archie is a system-design board you talk to. You describe changes out loud ("fiv
 - **Works on phones, by keyboard and without Wispr Flow.** Under 768 px the panel becomes a bottom sheet that peeks with the bottleneck, and graphs lay out top to bottom so labels stay legible. Every action is keyboard-reachable, with visible focus. Browsers with the Web Speech API get a mic button as a fallback for Wispr Flow.
 - **Share, export and replay.** **Share** copies a link that opens a read-only copy with the live simulation; the design travels in the link's `#` fragment, which browsers never send to the server, and **Duplicate** saves an editable copy. **Export** downloads JSON (re-importable with **Open file** on the home page), a Mermaid diagram, a Markdown design doc with the simulator's numbers and the review findings, or an SVG/PNG image. **Replay** steps through a session's changes, undo included.
 - **Boards in your browser.** Templates (three-tier, URL shortener, chat), undo/redo, change history, automatic layout, light and dark themes. Boards are saved in IndexedDB and never leave your browser unless you share or export them.
-- **A public eval report.** [`/evals`](docs/22-evaluation.md) renders the committed results: accuracy per category on the held-out test split, false actions, cases with no answer from any free-tier provider, and latency percentiles for every tier.
+- **A public eval report.** [`/evals`](docs/01-evaluation.md) renders the committed results: accuracy per category on the held-out test split, false actions, cases with no answer from any free-tier provider, and latency percentiles for every tier.
 
 ![The Chat tab: a question, an answer citing the simulator, and "do what you suggested" sharding Postgres because Archie remembers the conversation; the board shows cylinders for databases, a pipe for Kafka and product logos](docs/assets/board-chat.png)
 
@@ -68,12 +68,12 @@ Archie is a system-design board you talk to. You describe changes out loud ("fiv
 
 | Phase | Feature | Status |
 |-------|---------|--------|
-| 4 | AI tier: full descriptions ("users hit two load balancers…"), clarifying questions, confirmations, grounded answers ([plan](docs/32-phase-4-plan.md)) | ✅ Done (#7) |
-| 5 | Design pass: Inspector, phone layout, mic fallback, access-code dialog, accessibility gate ([plan](docs/33-phase-5-plan.md)) | ✅ Done |
-| 6 | Interview mode with simulator-checked SLOs and a scorecard, design review, SPOF scan ([plan](docs/34-phase-6-plan.md)) | ✅ Done |
-| 7 | 92 eval cases, `/evals`, share links, exports and Open file, replay, deployment on Render ([plan](docs/35-phase-7-plan.md)) | ✅ Done (#12) |
+| 4 | AI tier: full descriptions ("users hit two load balancers…"), clarifying questions, confirmations, grounded answers | ✅ Done (#7) |
+| 5 | Design pass: Inspector, phone layout, mic fallback, access-code dialog, accessibility gate | ✅ Done |
+| 6 | Interview mode with simulator-checked SLOs and a scorecard, design review, SPOF scan | ✅ Done |
+| 7 | 92 eval cases, `/evals`, share links, exports and Open file, replay, deployment on Render | ✅ Done (#12) |
 | 1.1 | Apple-inspired redesign, manual editing (Add ▾, canvas connect), legal pages | ✅ Done (#16–#21) |
-| 1.2 | Chat tab with conversation memory, node shapes by family, brand logos ([ADR-019/020](docs/30-architecture-decisions.md)) | ✅ Done (#22) |
+| 1.2 | Chat tab with conversation memory, node shapes by family, brand logos | ✅ Done (#22) |
 | Next | Shapes in the SVG/PNG export; a multi-turn eval category | Planned |
 
 ## Results
@@ -89,7 +89,7 @@ Measured with the scripts in this repository (`npm run bench:fast`, `npm run ben
 | AI command, **deployed** (6 held-out cases sent to the live site from India, network included) | 6/6 correct · 0 false actions · warm P50 2.4 s, P95 3.9 s · first call 6.7 s | P50 < 3 s |
 | **AI command understanding, held-out test split, run 2** (34 cases, free-tier models, 2026-10-04) | **task accuracy 97.1%** (33/34) · **0 false actions** · over-clarify 0% · warm P50 2.4 s, P95 5.4 s · answers citing only simulator numbers: 2 of 3 | ≥ 90% ✅ · false actions ≤ 2% ✅ · P50 < 3 s ✅ · P95 < 6 s ✅ · groundedness ≥ 95% ❌ |
 | Held-out test split, run 1 (before the fix) | 91.2% (31/34) · 1 false action: "connect the workers to the database" picked one of two databases. That led to a guard in code that asks instead (G-13); part of run 2's gain is run-to-run variance ([notes](evals/notes.md)) | — |
-| AI command understanding, dev split of the 92-case dataset (58 cases, 2026-10-04) | 48/48 answered cases correct · **0 false actions** · 10 got no answer: every free-tier model timed out, before the [fallback fix](docs/35-phase-7-plan.md) | Phase 7: test split ≥ 90%, run once at the end |
+| AI command understanding, dev split of the 92-case dataset (58 cases, 2026-10-04) | 48/48 answered cases correct · **0 false actions** · 10 got no answer: every free-tier model timed out, before the fallback fix | Phase 7: test split ≥ 90%, run once at the end |
 | Fast path alone on all 92 cases (no AI) | handles 8, all correct (precision 100%); abstains on the rest | precision 100% |
 | Unit, property and contract tests | 612 passing | — |
 | End-to-end tests (desktop + mobile Chromium) | 260 passing (AI responses mocked) | — |
@@ -98,7 +98,7 @@ Measured with the scripts in this repository (`npm run bench:fast`, `npm run ben
 
 ![The /evals page: 97.1% task accuracy on the 34 held-out cases, 0% false actions, warm AI P50 2.39 s, and passes per category for dev and test](docs/assets/evals.png)
 
-The simulator's headline numbers are golden-tested against hand calculations in [docs/10](docs/10-traffic-model.md). It is a teaching model (M/M/1 per replica, steady state), not a vendor benchmark; assumptions are listed in [docs/09](docs/09-simulation-engine.md).
+The simulator's headline numbers are golden-tested against hand calculations. It is a teaching model (M/M/1 per replica, steady state), not a vendor benchmark.
 
 ## How it works
 
@@ -171,7 +171,7 @@ Local commands and the simulator need no environment variables. AI commands (any
 docker compose up --build        # http://localhost:3000, keys read from .env.local at runtime
 ```
 
-One container is the production setup ([ADR-018](docs/30-architecture-decisions.md)): the AI quota guards and rate limits live in memory, so a single long-running process keeps them exact. The image is non-root, has no secrets baked in, and is built and smoke-tested in CI on every PR. [`render.yaml`](render.yaml) deploys it to Render's free tier; the steps are in [docs/25](docs/25-deployment.md#render-production-host).
+One container is the production setup: the AI quota guards and rate limits live in memory, so a single long-running process keeps them exact. The image is non-root, has no secrets baked in, and is built and smoke-tested in CI on every PR. [`render.yaml`](render.yaml) deploys it to Render's free tier.
 
 ### Commands
 
@@ -184,21 +184,20 @@ One container is the production setup ([ADR-018](docs/30-architecture-decisions.
 | `npm run test:e2e` | End-to-end tests (run `npx playwright install chromium` once first) |
 | `npm run bench:fast` · `npm run bench:sim` | Latency benchmarks, written to `evals/results/` |
 | `npm run bundle:size` | Gzipped initial JS of the board route, after `npm run build` (CI fails above 320 KB) |
-| `docker compose up --build` | Production image on <http://localhost:3000> (see [deployment](docs/25-deployment.md)) |
+| `docker compose up --build` | Production image on <http://localhost:3000> |
 | `npx tsx scripts/screenshots.ts --base <url> [--readme]` | Visual QA screenshots at 360/768/1280/1440 px in light and dark; `--readme` refreshes `docs/assets` |
 | `npm run eval` | Command-understanding eval against the real model (needs `GEMINI_API_KEY`; `GROQ_API_KEY` adds the fallback; paces itself to the free quotas); `-- --fastpath-only` for the no-AI baseline, `-- --split test` for the held-out split, `-- --show` to print failing results |
 | `npm run dev:backend` | The API alone on <http://localhost:8787/api> |
-| `scripts/deploy-smoke.sh <url> [--ai]` | Smoke-test a deployment: pages, API, security headers, `og:url`, the deployed commit; `--ai` sends one real command |
 
 ## Built with Wispr Flow
 
-Archie is being built for the Wispr Flow challenge: the coding agent receives its instructions by dictation, the docs in [`docs/`](docs/) are detailed so spoken prompts can stay short (*"Do Phase 3 from doc 29"*), and the product itself is designed for dictation, with one command bar and a hands-free mode. Challenge rules and the submission checklist are in [docs/99](docs/99-challenge.md).
+Archie is being built for the Wispr Flow challenge: the coding agent receives its instructions by dictation, and the product itself is designed for dictation, with one command bar and a hands-free mode.
 
 The [demo video](docs/assets/ARCHIE_3PIXLE.mp4) (6 min) shows Archie being built by voice with Wispr Flow.
 
 ## Documentation
 
-Start with the [overview](docs/00-overview.md). Product: [idea](docs/01-idea.md) · [requirements](docs/02-requirements.md) · [spec](docs/03-product-spec.md) · [roadmap](docs/29-roadmap.md). Engineering: [architecture](docs/04-system-architecture.md) · [simulator](docs/09-simulation-engine.md) · [commands](docs/13-command-understanding.md) · [AI plan](docs/32-phase-4-plan.md) · [design-pass plan](docs/33-phase-5-plan.md) · [interview plan](docs/34-phase-6-plan.md) · [evals and ship plan](docs/35-phase-7-plan.md) · [record and submit plan](docs/36-phase-8-plan.md) · [frontend design](docs/design/frontend-design.md) · [security](docs/20-security.md) · [decisions](docs/30-architecture-decisions.md).
+Privacy, terms, accessibility and third-party notices are in [docs/legal](docs/legal/README.md).
 
 ## Contributing, security, license
 

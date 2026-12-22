@@ -1,13 +1,13 @@
-# 22 · Evaluation
+# Evaluation
 
-How we know the command understanding is good, and how we stop it getting worse. Dataset: [23](23-eval-dataset.md). Latency: [24](24-latency-benchmark.md). Result contract: [`specs/evaluation-schema.json`](../specs/evaluation-schema.json).
+How we know the command understanding is good, and how we stop it getting worse. Dataset: [02](02-eval-dataset.md). Latency: [03](03-latency-benchmark.md). Result contract: [`specs/evaluation-schema.json`](../specs/evaluation-schema.json).
 
 ## What "good" means
 
 1. **It does what you meant.** The resulting graph satisfies the case's assertions.
 2. **It doesn't act when it shouldn't.** Ambiguous → clarify, destructive → confirm, off-topic → noop.
 3. **It doesn't over-ask.** Clear commands are executed, not questioned.
-4. **It's fast enough to talk to.** See [24](24-latency-benchmark.md).
+4. **It's fast enough to talk to.** See [03](03-latency-benchmark.md).
 
 ## Pipeline under test
 
@@ -33,7 +33,7 @@ case.utterance + fixtures[case.fixture]
 | **Answer groundedness** | `question` cases: every number in the answer exists in the sim context (auto-check) | ≥ 95% |
 | **Cache hit rate** | calls with `cache_read_input_tokens > 0` | ≥ 90% after the first call |
 
-All metrics are reported overall and **per category** ([23](23-eval-dataset.md)).
+All metrics are reported overall and **per category** ([02](02-eval-dataset.md)).
 
 ## Assertions (graph checks)
 
@@ -90,9 +90,9 @@ Results table (filled by `npm run eval -- --report`):
 
 **v1 → v2:** G-05 is now enforced in code (`ai/src/llm/bounds.ts`: an out-of-bounds number becomes a clarify stating the limit, never a clamped edit), plus prompt rules for bounds and for "delete everything → confirm". Both changes came from **dev** failures (bounds-01, injection-01). Under the decision rule: task accuracy up, false actions 25% → 0%, P50 unchanged. P95 went up because of fallback hops on the free tier, not prompt cost. All 31 cases: **29/31 = 93.5%, 0 false actions.** Free-tier runs mix models; each case records its model.
 
-**v2 → v3 (Phase 7, from dev failures only):** one prompt rule ("kill, take down, crash… = fail; only remove/delete removes", also inside compound requests), and two harness fixes that change availability, not understanding: the chain now cuts a hung model off early enough to leave 7 s for the next provider, and the runner waits out a full quota instead of scoring it. The held-out test split is run once on the final build (doc 35 Step 8).
+**v2 → v3 (Phase 7, from dev failures only):** one prompt rule ("kill, take down, crash… = fail; only remove/delete removes", also inside compound requests), and two harness fixes that change availability, not understanding: the chain now cuts a hung model off early enough to leave 7 s for the next provider, and the runner waits out a full quota instead of scoring it. The held-out test split is run once on the final build.
 
-**Final run vs targets:** task accuracy met (91.2% ≥ 90%), fast-path precision met (100%), false-action rate missed (11.1% > 2%: one case of nine), P95 missed (6.7 s > 6 s, the free tier). The fix for the false action shipped as **G-13** (doc 14) and the split was re-run **once** (run 2), as the plan allows; both runs are published. Run 2 meets task accuracy (97.1%), false actions (0%) and P95 (5.4 s); answer groundedness (66.7%, one answer) is the new miss.
+**Final run vs targets:** task accuracy met (91.2% ≥ 90%), fast-path precision met (100%), false-action rate missed (11.1% > 2%: one case of nine), P95 missed (6.7 s > 6 s, the free tier). The fix for the false action shipped as **G-13** and the split was re-run **once** (run 2), as the plan allows; both runs are published. Run 2 meets task accuracy (97.1%), false actions (0%) and P95 (5.4 s); answer groundedness (66.7%, one answer) is the new miss.
 
 **Decision rule:** a change ships only if task accuracy doesn't drop, false-action stays ≤ 2%, and P95 latency doesn't regress > 20%. One metric improving isn't enough.
 

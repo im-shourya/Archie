@@ -2,7 +2,6 @@
 
 ## Ground rules
 
-- Read [docs/00-overview.md](docs/00-overview.md) first. **The docs are the spec.** If code needs to deviate, update the doc (or add an ADR in [docs/30](docs/30-architecture-decisions.md)) in the same PR.
 - Reference IDs (`F-xx`, `FR-xxx`, `NFR-xxx`, `ADR-xxx`) in commits and PRs.
 - Never commit secrets or the `.claude/` directory (gitignored; local hooks block it).
 
@@ -42,18 +41,17 @@ Keep commits atomic: one logical change, with its tests, that builds on its own.
 
 | Change | Required |
 |--------|----------|
-| `simulator/` | unit + golden tests; update docs 09–11 if the model changes |
+| `simulator/` | unit + golden tests |
 | `ai/fastpath` | unit tests incl. an abstain case; fast-path precision stays 100% |
 | `ai/llm` prompts / harness | eval run on the dev split; test split before merge |
 | `backend/` | integration test via `app.request()` |
 | contracts (`specs/`) | update both JSON Schema and Zod; contract tests pass |
 | UI | e2e for new flows; axe passes |
 
-See [docs/21-testing.md](docs/21-testing.md).
 
 ## Development setup
 
-See [README → Getting started](README.md#getting-started) and [docs/25-deployment.md](docs/25-deployment.md) for env vars.
+See [README → Getting started](README.md#getting-started) for env vars.
 
 ## Issues
 

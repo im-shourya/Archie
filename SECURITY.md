@@ -16,4 +16,3 @@ Out of scope: rate-limit bypass on the public demo via many IPs (bounded by a da
 
 ## Design
 
-Threat model and controls: [docs/20-security.md](docs/20-security.md).

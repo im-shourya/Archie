@@ -268,9 +268,9 @@ export default function EvalsPage() {
               </table>
             </div>
             <p className={styles.note}>
-              Method: <a href="https://github.com/im-shourya/Archie/blob/main/docs/22-evaluation.md">evaluation</a> ·{" "}
-              <a href="https://github.com/im-shourya/Archie/blob/main/docs/23-eval-dataset.md">dataset</a> ·{" "}
-              <a href="https://github.com/im-shourya/Archie/blob/main/docs/24-latency-benchmark.md">latency</a>
+              Method: <a href="https://github.com/im-shourya/Archie/blob/main/docs/01-evaluation.md">evaluation</a> ·{" "}
+              <a href="https://github.com/im-shourya/Archie/blob/main/docs/02-eval-dataset.md">dataset</a> ·{" "}
+              <a href="https://github.com/im-shourya/Archie/blob/main/docs/03-latency-benchmark.md">latency</a>
             </p>
           </section>
         </main>
