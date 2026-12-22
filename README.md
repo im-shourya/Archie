@@ -29,7 +29,7 @@ Archie is a system-design board you talk to. You describe changes out loud ("fiv
 - **An AI tier for everything else.** Full descriptions (*"users hit two load balancers, thirty API servers, Postgres with two read replicas, and Redis"*) become validated edits. When a reference is ambiguous it asks (*"Which database?"* with tappable answers), big deletions wait for your confirmation, questions get answers that cite the simulator's numbers and highlight the components, and off-topic requests change nothing. The model only ever proposes operations: every one is validated, invalid ones get one repair attempt, and the guardrails are enforced in code.
 - **A chat that remembers.** The **Chat** tab keeps every message and Archie's reply with the board, labelled with how each was handled (local, AI change, answer, question). The last 10 turns go to the AI with each command, so *"What's the bottleneck?"* followed by *"fix it"* just works. You can type there too: it runs the same pipeline as the command bar. The chat stays in your browser and is never put in share links or exports.
 - **Hands-free mode.** The command sends itself once your dictation has been still for 1.2 seconds.
-- **Diagrams that read like diagrams.** Components take the shape people draw on whiteboards: databases and caches are cylinders, queues are pipes, load balancers and gateways are hexagons, users are pills, external APIs are dotted. Name a product in a label (*"Redis"*, *"Kafka"*, *"Stripe"*, *"Cloudflare"*) and its logo replaces the generic icon.
+- **Diagrams that read like diagrams.** Every component is a paper folder in its family's colour: databases and caches are green, services and workers blue, load balancers, gateways and CDNs purple, queues yellow, and external APIs have a dotted outline. Red and amber are kept for load. Name a product in a label (*"Redis"*, *"Kafka"*, *"Stripe"*, *"Cloudflare"*) and its logo replaces the generic icon.
 - **A live simulator.** Every change re-runs a queueing model: per-component load and utilization (ρ), cache-aside reads, read replicas, sharding, queues with backlog, failover, end-to-end success rate, p50/p95/p99 latency, throughput and a monthly cost estimate.
 - **Explanations with the math.** The bottleneck gets a note such as *"1,500 reads/s + 5,000 writes/s on 1 shard (capacity 10,000 reads / 4,000 writes per shard) → ρ = 1.40 → 28.6% of its requests dropped."*
 - **Failure injection and blast radius.** *"Kill Redis"* shows success falling from 96.3% to 54.5% and which components became hot.
@@ -132,7 +132,7 @@ flowchart LR
 | State and storage | Zustand, IndexedDB (`idb`) |
 | API | Hono, mounted at `/api` inside Next.js |
 | Validation and contracts | Zod, JSON Schema + OpenAPI in [`specs/`](specs/) |
-| Design | SF Pro / SF Mono system stack (Inter and Geist Mono elsewhere), Phosphor icons, Simple Icons brand marks, CSS custom properties (tokens in `globals.css`) |
+| Design | Source Serif 4 headings, Schibsted Grotesk UI and SF Mono numbers (Geist Mono elsewhere), Phosphor icons, Simple Icons brand marks, CSS custom properties (tokens in `globals.css`) |
 | Testing | Vitest, fast-check, Playwright |
 | Voice | Wispr Flow (system-wide dictation) |
 
@@ -206,4 +206,4 @@ See [CONTRIBUTING.md](CONTRIBUTING.md) and [SECURITY.md](SECURITY.md).
 
 Privacy, terms, third-party services and accessibility: [docs/legal](docs/legal/README.md), also on the site at `/legal`. In short: no accounts, cookies or tracking; boards stay in your browser; AI features send your command and board to the AI provider.
 
-Licensed under the [MIT License](LICENSE). IBM Plex fonts are used under the SIL Open Font License ([frontend/assets/fonts/OFL-IBM-Plex.txt](frontend/assets/fonts/OFL-IBM-Plex.txt)).
+Licensed under the [MIT License](LICENSE). Source Serif 4, Schibsted Grotesk and Geist Mono are used under the SIL Open Font License.

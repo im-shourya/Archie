@@ -265,6 +265,6 @@ Deviations, all measured or test-driven:
 - **Requirements calibrated to the simulator:** the planned 100 ms read p99 was unreachable for a 20 ms service tier; targets now sit 1.2–1.3× above each reference design.
 - **References live in `references.ts`**, outside the package index and the API, because they are the answer key.
 - **The fallback question moved into the simulator** so the browser asks exactly what the server would when the AI is down.
-- **`/design` has no in-page theme switch;** it follows the system theme, and the axe gate audits both.
+- **`/design` has no in-page theme switch;** it follows the choice made in the site header, and the axe gate audits both.
 
 Bugs found and fixed along the way: React Flow nodes lost their measured size on every update (blinks, an unfocusable node after Escape); ⌘Z didn't work from a focused checkbox; Finish did nothing when pressed from another tab (lazy panel mounted after the click); the tabs' `aria-controls` dangled while Review was open; down nodes used opacity and fell below AA contrast; on an empty board the interviewer asked about failing components that didn't exist yet.

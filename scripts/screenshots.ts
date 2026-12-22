@@ -121,11 +121,11 @@ async function main() {
     for (const width of WIDTHS) {
       const context = await browser.newContext({
         viewport: { width, height: HEIGHT[width]! },
-        colorScheme: scheme,
         deviceScaleFactor: 2,
         hasTouch: width < 768,
         isMobile: width < 768,
       });
+      await context.addInitScript((theme) => localStorage.setItem("archie.theme", theme), scheme);
       const page = await context.newPage();
       const shot = (name: string) =>
         page.screenshot({ path: join(out, `${name}-${width}-${scheme}.png`) });
