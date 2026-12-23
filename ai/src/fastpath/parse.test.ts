@@ -178,3 +178,20 @@ describe("parseCommand: adding a component locally (no AI)", () => {
     expect(parseCommand(utterance, threeTier)).toBeNull();
   });
 });
+
+describe("parseCommand: presets", () => {
+  const op = (utterance: string) => {
+    const result = parseCommand(utterance, emptyGraph());
+    return result?.kind === "ops" ? result.ops[0] : result;
+  };
+
+  it("an exact preset name brings its numbers", () => {
+    expect(op("add dynamodb")).toMatchObject({ kind: "nosql", props: { capacityRps: 2_500, latencyMs: 5 } });
+    expect(op("add a waf")).toMatchObject({ kind: "gateway", label: "WAF", props: { capacityRps: 100_000 } });
+    expect(op("add a vector database")).toMatchObject({ kind: "search", label: "Vector database" });
+  });
+
+  it('"redis" alone stays the plain cache', () => {
+    expect(op("add redis")).not.toHaveProperty("props");
+  });
+});

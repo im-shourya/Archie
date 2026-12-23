@@ -17,7 +17,12 @@
         "hitRate": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
         "role": { "type": "string", "enum": ["primary", "replica"] },
         "failover": { "type": "boolean" },
-        "costPerReplica": { "type": ["number", "null"], "minimum": 0 }
+        "costPerReplica": { "type": ["number", "null"], "minimum": 0 },
+        "slowFactor": { "type": ["number", "null"], "minimum": 1, "maximum": 100 },
+        "faultRate": { "type": ["number", "null"], "minimum": 0, "maximum": 1 },
+        "shedAt": { "type": ["number", "null"], "minimum": 0.1, "maximum": 0.95 },
+        "availability": { "type": ["number", "null"], "minimum": 0.9, "maximum": 0.99999 },
+        "zones": { "anyOf": [{ "$ref": "graph-schema.json#/$defs/Zones" }, { "type": "null" }] }
       }
     },
     "AddNodeSpec": {
@@ -109,6 +114,26 @@
         {
           "type": "object", "additionalProperties": false, "required": ["type", "id"],
           "properties": { "type": { "const": "recover" }, "id": { "$ref": "graph-schema.json#/$defs/NodeId" } }
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["type", "from", "to"],
+          "properties": {
+            "type": { "const": "updateEdge" },
+            "from": { "$ref": "graph-schema.json#/$defs/NodeId" },
+            "to": { "$ref": "graph-schema.json#/$defs/NodeId" },
+            "cut": { "type": ["boolean", "null"] },
+            "timeoutMs": { "type": ["number", "null"], "minimum": 1, "maximum": 60000 },
+            "retries": { "type": ["integer", "null"], "minimum": 0, "maximum": 5 },
+            "breaker": { "enum": ["fail", "fallback", null] }
+          }
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["type", "zone"],
+          "properties": { "type": { "const": "failZone" }, "zone": { "$ref": "graph-schema.json#/$defs/Zone" } }
+        },
+        {
+          "type": "object", "additionalProperties": false, "required": ["type", "zone"],
+          "properties": { "type": { "const": "recoverZone" }, "zone": { "$ref": "graph-schema.json#/$defs/Zone" } }
         }
       ]
     },

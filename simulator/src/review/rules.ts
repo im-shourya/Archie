@@ -96,22 +96,24 @@ function spofFix(graph: Graph, node: ArchNode): Finding["fix"] {
 }
 
 /** A fix that brings `node` below ρ 0.7: more shards for a write-bound SQL primary, else replicas. */
+function shardFix(graph: Graph, node: ArchNode, rhoOf: (g: Graph) => number): Finding["fix"] {
+  for (let shards = (node.props.shards ?? 1) + 1; shards <= 256; shards *= 2) {
+    const ops: Op[] = [{ type: "updateNode", id: node.id, props: { shards } }];
+    const next = apply(graph, ops);
+    if (next && rhoOf(next) < TARGET_RHO) return { summary: `Shard ${node.label} into ${shards}`, ops };
+  }
+  return null;
+}
+
 function hotFix(graph: Graph, node: ArchNode): Finding["fix"] {
   const rhoOf = (g: Graph) => simulate(g).nodes[node.id]?.rho ?? Infinity;
-  if (node.kind === "sql" && node.props.role !== "replica") {
-    for (let shards = (node.props.shards ?? 1) + 1; shards <= 256; shards *= 2) {
-      const ops: Op[] = [{ type: "updateNode", id: node.id, props: { shards } }];
-      const next = apply(graph, ops);
-      if (next && rhoOf(next) < TARGET_RHO)
-        return { summary: `Shard ${node.label} into ${shards}`, ops };
-    }
-    return null;
-  }
+  if (node.kind === "sql" && node.props.role !== "replica") return shardFix(graph, node, rhoOf);
   const replicas = searchReplicas(node, (r) => {
     const next = apply(graph, [{ type: "replicate", id: node.id, replicas: r }]);
     return !!next && rhoOf(next) < TARGET_RHO;
   });
-  if (replicas === null) return null;
+  // Copies only add read capacity to a NoSQL store; a write-heavy one needs more shards.
+  if (replicas === null) return node.kind === "nosql" ? shardFix(graph, node, rhoOf) : null;
   return {
     summary: `Scale ${node.label} to ${replicas} replicas`,
     ops: [{ type: "replicate", id: node.id, replicas }],

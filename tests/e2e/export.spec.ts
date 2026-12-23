@@ -125,3 +125,21 @@ for (const scheme of ["light", "dark"] as const) {
     expect(blocking.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
   });
 }
+
+test("download all boards, then restore them as new boards", async ({ page }) => {
+  await openThreeTier(page);
+  await page.waitForTimeout(700); // the debounced save
+  await page.goto("/");
+  const cards = page.getByRole("button", { name: /^Delete / });
+  await expect(cards).toHaveCount(1);
+
+  const download = page.waitForEvent("download");
+  await page.getByRole("button", { name: "Download all boards" }).click();
+  const file = await download;
+  expect(file.suggestedFilename()).toMatch(/^archie-backup-\d{4}-\d{2}-\d{2}\.json$/);
+  const body = readFileSync((await file.path())!);
+
+  await page.getByTestId("open-file").setInputFiles({ name: "backup.json", mimeType: "application/json", buffer: body });
+  await expect(page.getByText("Restored 1 board.")).toBeVisible();
+  await expect(cards).toHaveCount(2);
+});

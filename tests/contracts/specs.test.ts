@@ -34,6 +34,11 @@ const graphSamples: [string, unknown][] = [
   ["read ratio > 1", { ...validGraph, workload: { rps: 0, readRatio: 2, peakMultiplier: 1 } }],
   ["peak < 1", { ...validGraph, workload: { rps: 0, readRatio: 0.5, peakMultiplier: 0.5 } }],
   ["missing version", { nodes: [], edges: [], workload: validGraph.workload }],
+  ["fault fields", { ...validGraph, downZones: ["a"], nodes: [node({ props: { replicas: 2, slowFactor: 3, faultRate: 0.1, shedAt: 0.8, availability: 0.999, zones: ["a", "b"] } })] }],
+  ["repeated zone", { ...validGraph, nodes: [node({ props: { replicas: 1, zones: ["a", "a"] } })] }],
+  ["unknown zone", { ...validGraph, downZones: ["z"] }],
+  ["edge settings", { ...validGraph, edges: [{ id: "a->b", from: "a", to: "b", kind: "call", traffic: "all", cut: true, timeoutMs: 100, retries: 2, breaker: "fallback" }] }],
+  ["too many retries", { ...validGraph, edges: [{ id: "a->b", from: "a", to: "b", kind: "call", traffic: "all", retries: 6 }] }],
 ];
 
 const opSamples: [string, unknown][] = [
@@ -45,6 +50,10 @@ const opSamples: [string, unknown][] = [
   ["extra field", { type: "fail", id: "a", force: true }],
   ["replicas too high", { type: "replicate", id: "a", replicas: 5000 }],
   ["bad edge kind", { type: "connect", from: "a", to: "b", kind: "wormhole" }],
+  ["updateEdge", { type: "updateEdge", from: "a", to: "b", cut: true, timeoutMs: null, retries: 2 }],
+  ["updateEdge bad breaker", { type: "updateEdge", from: "a", to: "b", breaker: "explode" }],
+  ["failZone", { type: "failZone", zone: "a" }],
+  ["unknown zone", { type: "recoverZone", zone: "d" }],
 ];
 
 describe("specs ↔ Zod contracts", () => {

@@ -186,7 +186,7 @@ for (const scheme of ["light", "dark"] as const) {
       await page.goto("/b/new?problem=url-shortener");
       await page.getByRole("button", { name: "Finish" }).first().click();
       await page.getByRole("dialog").getByRole("button", { name: "Finish" }).click();
-      await expect(page.getByTestId("scorecard").getByRole("meter")).toHaveCount(5);
+      await expect(page.getByTestId("scorecard").getByRole("meter")).toHaveCount(4);
       await audit(page);
     });
 

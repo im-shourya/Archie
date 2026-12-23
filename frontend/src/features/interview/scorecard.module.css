@@ -249,14 +249,6 @@
   background: var(--ink);
 }
 
-.answerHead [role="meter"][data-unsupported] > span {
-  border-color: var(--color-text-muted);
-}
-
-.answerHead [role="meter"][data-unsupported] > span[data-filled] {
-  background: var(--color-text-muted);
-}
-
 .score {
   font: 400 20px/1 var(--font-serif);
   font-variant-numeric: lining-nums tabular-nums;

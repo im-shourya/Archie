@@ -51,7 +51,7 @@ describe("interview score (FR-053, docs/34 Step 4)", () => {
     expect(provider.calls[0]!.system).toBe(SCORE_SYSTEM_PROMPT);
   });
 
-  it("a missing dimension becomes 3 and unsupported; duplicates keep the first", () => {
+  it("a missing dimension is not assessed; duplicates keep the first", () => {
     const rubric = repairRubric(
       [
         { dimension: "scalability", ...good(5) },
@@ -61,7 +61,7 @@ describe("interview score (FR-053, docs/34 Step 4)", () => {
     );
     expect(rubric).toHaveLength(5);
     expect(rubric[0]).toMatchObject({ dimension: "scalability", score: 5, unsupported: false });
-    expect(rubric.slice(1).every((r) => r.score === 3 && r.unsupported)).toBe(true);
+    expect(rubric.slice(1).every((r) => r.score === null && r.unsupported)).toBe(true);
   });
 
   it("clamps out-of-range scores to 1–5", () => {
@@ -76,7 +76,7 @@ describe("interview score (FR-053, docs/34 Step 4)", () => {
     expect(rubric[1]!.score).toBe(1);
   });
 
-  it("no evidence, or no real node for a board dimension, → 3 and unsupported", () => {
+  it("no evidence, or no real node for a board dimension, → no score", () => {
     const rubric = repairRubric(
       [
         { dimension: "scalability", score: 5, evidence: "Great.", nodeIds: ["api"] },
@@ -95,8 +95,8 @@ describe("interview score (FR-053, docs/34 Step 4)", () => {
       ],
       graph,
     );
-    expect(rubric[0]).toMatchObject({ score: 3, unsupported: true });
-    expect(rubric[1]).toMatchObject({ score: 3, unsupported: true, nodeIds: [] });
+    expect(rubric[0]).toMatchObject({ score: null, unsupported: true });
+    expect(rubric[1]).toMatchObject({ score: null, unsupported: true, nodeIds: [] });
     expect(rubric[4]).toMatchObject({ dimension: "communication", score: 5, unsupported: false });
   });
 
@@ -109,6 +109,9 @@ describe("interview score (FR-053, docs/34 Step 4)", () => {
       unsupported: false,
     }));
     expect(overallScore(rubric)).toBe(3.8);
+    // Only assessed areas count: (5 + 4 + 4) / 3.
+    expect(overallScore(rubric.map((r, i) => (i < 3 ? r : { ...r, score: null })))).toBe(4.3);
+    expect(overallScore(rubric.map((r) => ({ ...r, score: null })))).toBeNull();
   });
 
   it("validates the request before any model call", async () => {

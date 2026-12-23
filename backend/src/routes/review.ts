@@ -2,7 +2,7 @@ import { zValidator } from "@hono/zod-validator";
 import { Hono } from "hono";
 import { ReviewRequestSchema, runReview } from "@archie/ai/llm";
 import { accessCode } from "../middleware/accessCode";
-import { rateLimit } from "../middleware/rateLimit";
+import { dailyLimit, rateLimit } from "../middleware/rateLimit";
 import { toAppError, validationHook } from "./ai";
 
 export const REVIEW_PER_MINUTE = 5;
@@ -13,6 +13,7 @@ export const review = new Hono().post(
   accessCode,
   rateLimit(REVIEW_PER_MINUTE),
   zValidator("json", ReviewRequestSchema, validationHook),
+  dailyLimit,
   async (c) => {
     const body = c.req.valid("json");
     try {

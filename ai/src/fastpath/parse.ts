@@ -1,4 +1,4 @@
-import { CATALOG, uniqueLabel, validateBatch, type ArchNode, type Graph, type NodeKind, type Op } from "@archie/simulator";
+import { PRESETS, CATALOG, uniqueLabel, validateBatch, type ArchNode, type Graph, type NodeKind, type Op } from "@archie/simulator";
 import { normalize } from "./normalize";
 import { kindsOf, resolveRef, type ResolveContext } from "./resolve";
 
@@ -109,11 +109,16 @@ export const RULES: readonly Rule[] = [
     pattern:
       /^(?:add|create|spin up|stand up|put in|throw in)(?: me)? (?:a new |an |a |another |one more |new )?(?<k>[a-z0-9]+(?: [a-z0-9]+){0,2}?)(?: (?:called|named) (?<label>[a-z0-9][a-z0-9 ]{0,58}))?$/,
     build: (m, g) => {
-      const kind = addedKind(m.k ?? "");
+      // An exact preset name ("add dynamodb", "add a waf") brings its numbers with it.
+      const preset = PRESETS.find((x) => x.aliases.includes(m.k ?? ""));
+      const known = addedKind(m.k ?? "");
+      const kind = preset?.kind ?? known;
       if (!kind) return null;
-      const label = uniqueLabel(m.label ? titleCase(m.label) : addedLabel(m.k!, kind), g.nodes.map((n) => n.label));
+      const name = m.label ? titleCase(m.label) : preset && !known ? preset.label : addedLabel(m.k!, kind);
+      const label = uniqueLabel(name, g.nodes.map((n) => n.label));
+      const props = preset && Object.keys(preset.props).length > 0 ? { props: preset.props } : {};
       return {
-        ops: [{ type: "addNode", kind, label }],
+        ops: [{ type: "addNode", kind, label, ...props }],
         summary: `Added ${label} (not connected yet)`,
       };
     },

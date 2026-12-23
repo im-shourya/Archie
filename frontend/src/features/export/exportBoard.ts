@@ -1,6 +1,6 @@
 import { encodeBoardFile } from "@archie/database";
 import { simulate, type Graph } from "@archie/simulator";
-import { toDesignDoc, toMermaid, toSvg, type Box } from "@archie/simulator/export";
+import { toCompose, toDesignDoc, toMermaid, toSvg, type Box } from "@archie/simulator/export";
 import type { ExportKind } from "./useExport";
 
 /** Export ▾ (FR-043). Loaded on demand, so none of this ships with the board route. */
@@ -16,7 +16,7 @@ export function fileName(name: string, ext: string): string {
   return `${slug || "archie-board"}-${today()}.${ext}`;
 }
 
-function download(name: string, blob: Blob) {
+export function download(name: string, blob: Blob) {
   const url = URL.createObjectURL(blob);
   const a = document.createElement("a");
   a.href = url;
@@ -49,6 +49,9 @@ async function svgToPng(svg: string): Promise<Blob> {
   }
 }
 
+/** Hex, so it is safe anywhere in a YAML file. */
+const password = () => Array.from(crypto.getRandomValues(new Uint8Array(16)), (b) => b.toString(16).padStart(2, "0")).join("");
+
 /** `layout`: the canvas's laid-out boxes (React Flow positions + measured sizes), for images. */
 export async function exportBoard(kind: ExportKind, board: { name: string; graph: Graph }, layout: Record<string, Box>): Promise<void> {
   const { name, graph } = board;
@@ -63,5 +66,9 @@ export async function exportBoard(kind: ExportKind, board: { name: string; graph
       return download(fileName(name, "svg"), new Blob([toSvg(graph, layout, simulate(graph), name)], { type: "image/svg+xml" }));
     case "png":
       return download(fileName(name, "png"), await svgToPng(toSvg(graph, layout, simulate(graph), name)));
+    case "compose": {
+      const passwords = { sql: password(), cache: password(), queue: password() };
+      return download("archie-lab.yaml", new Blob([toCompose({ name, graph, passwords })], { type: "application/yaml" }));
+    }
   }
 }

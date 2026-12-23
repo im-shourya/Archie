@@ -35,4 +35,6 @@ export interface SimResult {
   costMonthly: number;
   warnings: string[];
   seed: number;
+  /** Present only while some circuit breaker is open. */
+  breakers?: { open: number; fallbackRps: number };
 }

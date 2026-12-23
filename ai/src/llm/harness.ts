@@ -1,7 +1,8 @@
 import { OpSchema, simulate, validateBatch, type OpError } from "@archie/simulator";
 import { getProvider, isConfigured, keyEnv } from "./client";
-import { buildUserMessage } from "./context";
+import { buildUserMessage, simSummary } from "./context";
 import { applyGuardrails, clarifyFromErrors, repairMessage } from "./guardrails";
+import { CATALOG_FACTS, unsupportedNumbers } from "./numbers";
 import { COMMAND_SYSTEM_PROMPT } from "./prompts/command";
 import { COMMAND_OUTPUT } from "./providers/output";
 import type { Turn } from "./providers/types";
@@ -112,8 +113,36 @@ export async function runCommand(
     }
 
     tVal = performance.now();
-    const result =
+    let result =
       "errors" in checked ? clarifyFromErrors(checked.errors, req.graph) : checked.result;
+
+    // An answer may only quote measurements it was given: one repair turn, then the simulator speaks.
+    const source = `${userMessage}\n${CATALOG_FACTS}`;
+    const invented = (r: typeof result) => (r.kind === "answer" ? unsupportedNumbers(r.message, source, true) : []);
+    if (invented(result).length > 0) {
+      let fixed: typeof result | null = null;
+      if (attempts === 1) {
+        attempts = 2;
+        turns.push({ role: "assistant", text: first.completion.text, raw: first.completion.raw });
+        turns.push({
+          role: "user",
+          text: `These numbers are not in the data above: ${invented(result).join(", ")}. Answer again using only numbers that appear there.`,
+        });
+        try {
+          const second = await session.call(turns);
+          const again = validate(second.data, req.graph);
+          if (!("errors" in again) && again.result.kind === "answer" && invented(again.result).length === 0) fixed = again.result;
+        } catch (err) {
+          if (!(err instanceof HarnessError)) throw err;
+        }
+      }
+      result = fixed ?? {
+        ...result,
+        message: sim
+          ? `From the simulator: ${simSummary(sim).split("\n")[0]}.`
+          : "The board is empty, so there are no measurements yet.",
+      };
+    }
     const guarded = applyGuardrails(result, req.graph, req.utterance);
     validateMs += ms(tVal);
 

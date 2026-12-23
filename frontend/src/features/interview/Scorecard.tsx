@@ -23,20 +23,22 @@ const DIMENSION_LABEL: Record<RubricItem["dimension"], string> = {
   communication: "Communication",
 };
 
+/** Cards saved before "Not assessed" hold a placeholder 3 on their unsupported rows. */
+const scoreOf = (item: RubricItem) => (item.unsupported ? null : item.score);
+
 /** A 1–5 rubric meter (docs/design §5.6). */
-function RubricBar({ item }: { item: RubricItem }) {
+function RubricBar({ item, score }: { item: RubricItem; score: number }) {
   return (
     <span
       className={styles.bar}
       role="meter"
       aria-valuemin={1}
       aria-valuemax={5}
-      aria-valuenow={item.score}
-      aria-label={`${DIMENSION_LABEL[item.dimension]} ${item.score} of 5${item.unsupported ? ", not enough evidence" : ""}`}
-      data-unsupported={item.unsupported || undefined}
+      aria-valuenow={score}
+      aria-label={`${DIMENSION_LABEL[item.dimension]} ${score} of 5`}
     >
       {[1, 2, 3, 4, 5].map((n) => (
-        <span key={n} className={styles.segment} data-filled={n <= item.score || undefined} />
+        <span key={n} className={styles.segment} data-filled={n <= score || undefined} />
       ))}
     </span>
   );
@@ -88,7 +90,7 @@ export function toMarkdown(
   const lines = [
     `# Scorecard · ${problem.title}`,
     "",
-    `**Overall ${card.overall.toFixed(1)} / 5** · ${checks.filter((c) => c.pass !== false).length} of ${checks.length} SLOs passed`,
+    `**Overall ${card.overall === null ? "not assessed" : `${card.overall.toFixed(1)} / 5`}** · ${checks.filter((c) => c.pass !== false).length} of ${checks.length} SLOs passed`,
     "",
     "## SLO checks (computed by the simulator)",
     ...checks.map(
@@ -97,8 +99,12 @@ export function toMarkdown(
     "",
     "## Rubric (AI, with evidence)",
     ...card.rubric.map(
-      (r) =>
-        `- **${DIMENSION_LABEL[r.dimension]} ${r.score}/5**${r.unsupported ? " (not enough evidence)" : ""}: ${r.evidence}`,
+      (r) => {
+        const score = scoreOf(r);
+        return score === null
+          ? `- **${DIMENSION_LABEL[r.dimension]}**: Not assessed`
+          : `- **${DIMENSION_LABEL[r.dimension]} ${score}/5**: ${r.evidence}`;
+      },
     ),
     "",
     "## Summary",
@@ -134,6 +140,9 @@ export function Scorecard({
   const setFocus = useBoardStore((s) => s.setFocus);
   const shown = card?.checks ?? checks;
   const passed = shown.filter((c) => c.pass !== false).length;
+  const assessed = card?.rubric.filter((r) => scoreOf(r) !== null).length ?? 0;
+  // An old card's stored overall counted its placeholders, so it keeps the old wording.
+  const counted = card?.rubric.filter((r) => r.score !== null).length ?? 0;
   const label = (id: string) => graph.nodes.find((n) => n.id === id)?.label ?? id;
 
   return (
@@ -144,9 +153,9 @@ export function Scorecard({
         </h3>
         <div className={paper.result}>
           <span className={paper.overall} data-testid="overall">
-            {card ? card.overall.toFixed(1) : "–"}
+            {card?.overall?.toFixed(1) ?? "–"}
             <span className={paper.outOf}> / 5</span>
-            {card && (
+            {card && card.overall !== null && (
               <svg
                 className={paper.circle}
                 viewBox="0 0 200 100"
@@ -162,7 +171,11 @@ export function Scorecard({
         <p className={paper.tally}>
           {passed} of {shown.length} SLOs passed
           <br />
-          Average of the five rubric scores
+          {!card || counted !== assessed
+            ? "Average of the rubric scores"
+            : assessed === 0
+              ? "No area could be assessed"
+              : `Average of the ${assessed} assessed area${assessed === 1 ? "" : "s"}`}
         </p>
       </header>
 
@@ -191,13 +204,8 @@ export function Scorecard({
         {card && (
           <ol className={paper.answers}>
             {card.rubric.map((item) => {
-              const mark = item.unsupported
-                ? "none"
-                : item.score >= 4
-                  ? "strong"
-                  : item.score <= 2
-                    ? "weak"
-                    : undefined;
+              const score = scoreOf(item);
+              const mark = score === null ? "none" : score >= 4 ? "strong" : score <= 2 ? "weak" : undefined;
               return (
                 <li key={item.dimension} data-mark={mark} data-testid={`rubric-${item.dimension}`}>
                   <div className={paper.answerHead}>
@@ -212,15 +220,19 @@ export function Scorecard({
                       </span>
                       {mark === "weak" && <em className={paper.margin}>needs work</em>}
                     </span>
-                    <RubricBar item={item} />
-                    <span className={paper.score}>{item.score}</span>
+                    {score !== null && (
+                      <>
+                        <RubricBar item={item} score={score} />
+                        <span className={paper.score}>{score}</span>
+                      </>
+                    )}
                   </div>
-                  {item.unsupported ? (
-                    <p className={paper.unsupported}>not enough evidence</p>
+                  {score === null ? (
+                    <p className={paper.unsupported}>Not assessed</p>
                   ) : (
                     <p className={paper.evidence}>{item.evidence}</p>
                   )}
-                  {!item.unsupported && item.nodeIds.length > 0 && (
+                  {score !== null && item.nodeIds.length > 0 && (
                     <div className={styles.chips}>
                       {item.nodeIds.map((id) => (
                         <button

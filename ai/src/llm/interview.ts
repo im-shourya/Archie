@@ -19,6 +19,7 @@ import { getProvider, isConfigured, keyEnv } from "./client";
 import { escapeText, graphDsl, simSummary } from "./context";
 import { INTERVIEW_SYSTEM_PROMPT } from "./prompts/interview";
 import { HarnessError, StructuredSession, type RunOptions } from "./structured";
+import { CATALOG_FACTS, unsupportedNumbers } from "./numbers";
 
 /**
  * /api/interview/turn (FR-052, docs/34 Step 3). The simulator computes the checks; the model only
@@ -116,12 +117,14 @@ export function groundTurn(
   wire: InterviewTurnWire,
   graph: Graph,
   checks: readonly SloCheck[],
+  source?: string,
 ): { question: string; focusNodeIds: string[] } | null {
   const ids = new Set(graph.nodes.map((n) => n.id));
   const focus = [...new Set(wire.focusNodeIds.filter((id) => ids.has(id)))].slice(0, 6);
   const target = wire.targetsCheck ? checks.find((c) => c.id === wire.targetsCheck) : undefined;
   const question = wire.question.trim().replace(/\s+/g, " ");
   if (!question || question.length > MAX_QUESTION_CHARS) return null;
+  if (source !== undefined && unsupportedNumbers(question, source, true).length > 0) return null;
   // On an empty board there is nothing to cite: a general question is fine.
   if (focus.length === 0 && target?.pass !== false && graph.nodes.length > 0) return null;
   return { question, focusNodeIds: focus };
@@ -174,7 +177,7 @@ export async function runInterviewTurn(
   });
   try {
     const { data } = await session.call([{ role: "user", text: userMessage }]);
-    const grounded = groundTurn(data, req.graph, checks);
+    const grounded = groundTurn(data, req.graph, checks, `${userMessage}\n${CATALOG_FACTS}`);
     const turn = grounded ?? fallbackQuestion(problem, checks, req.transcript);
     const { llmMs, model } = session.stats();
     return {

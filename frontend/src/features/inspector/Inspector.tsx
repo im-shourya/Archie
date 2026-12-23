@@ -7,12 +7,14 @@ import {
   FAMILY,
   PROP_BOUNDS,
   effectiveProps,
+  type ArchEdge,
   type ArchNode,
   type Graph,
   type NumericProp,
   type Op,
   type SimResult,
   type SpofScan,
+  ZONES,
 } from "@archie/simulator";
 import { KindIcon } from "@/components/icons/KindIcon";
 import { compact, ms, opMessage, percent } from "@/lib/format";
@@ -41,6 +43,10 @@ const FIELDS: Record<NumericProp, FieldSpec> = {
   writeCapacity: { label: "Write capacity per shard", unit: "rps" },
   latencyMs: { label: "Latency", unit: "ms" },
   costPerReplica: { label: "Cost per replica", unit: "$/mo" },
+  slowFactor: { label: "Slowed", unit: "×" },
+  faultRate: { label: "Failing requests (%)", scale: 100 },
+  shedAt: { label: "Shed load above (% busy)", scale: 100 },
+  availability: { label: "Availability (%)", scale: 100 },
 };
 
 /** Props that reset to the catalog default when cleared (the op language's `null`). */
@@ -51,6 +57,8 @@ const NULLABLE = new Set<NumericProp>([
   "writeCapacity",
   "latencyMs",
   "costPerReplica",
+  "shedAt",
+  "availability",
 ]);
 
 const TRAFFIC_LABEL = { all: "all traffic", read: "reads", write: "writes" } as const;
@@ -119,7 +127,11 @@ export const Inspector = forwardRef<HTMLHeadingElement, Props>(function Inspecto
   const incoming = graph.edges.filter((e) => e.to === node.id);
   const outgoing = graph.edges.filter((e) => e.from === node.id);
   const rpsOut = outgoing.reduce((sum, e) => sum + (sim.edges[e.id]?.rps ?? 0), 0);
-  const numeric = entry.allowedProps.filter((p): p is NumericProp => p in FIELDS);
+  const numeric: NumericProp[] = [
+    ...entry.allowedProps.filter((p): p is NumericProp => p in FIELDS),
+    // Settings with no catalog default: blank until set.
+    ...(node.kind === "client" ? [] : (["shedAt", "availability"] as const)),
+  ];
   const down = node.status === "down";
 
   return (
@@ -183,6 +195,7 @@ export const Inspector = forwardRef<HTMLHeadingElement, Props>(function Inspecto
         {numeric.map((prop) => {
           const spec = FIELDS[prop];
           const value = stored(node, prop);
+          const unset = (prop === "shedAt" || prop === "availability") && node.props[prop] === undefined;
           const { min, max, int } = bounds(prop);
           const scale = spec.scale ?? 1;
           return (
@@ -190,7 +203,7 @@ export const Inspector = forwardRef<HTMLHeadingElement, Props>(function Inspecto
               key={`${prop}-${node.id}`}
               label={spec.label}
               unit={spec.unit}
-              value={display(value, scale)}
+              value={unset ? "" : display(value, scale)}
               min={min !== undefined ? min * scale : undefined}
               max={max !== undefined ? max * scale : undefined}
               step={int ? 1 : "any"}
@@ -198,7 +211,7 @@ export const Inspector = forwardRef<HTMLHeadingElement, Props>(function Inspecto
               error={errors[prop]}
               onCommit={(raw) => {
                 const trimmed = raw.trim();
-                if (trimmed === display(value, scale)) return true;
+                if (trimmed === (unset ? "" : display(value, scale))) return true;
                 let next: number | null;
                 if (trimmed === "") {
                   if (!NULLABLE.has(prop)) return false;
@@ -258,6 +271,29 @@ export const Inspector = forwardRef<HTMLHeadingElement, Props>(function Inspecto
             />
             Automatic failover
           </label>
+        )}
+        {node.kind !== "client" && (
+          <fieldset className={styles.zones}>
+            <legend className={styles.fieldLabel}>Zone or region</legend>
+            {ZONES.map((zone) => (
+              <label key={zone} className={styles.check}>
+                <input
+                  type="checkbox"
+                  checked={node.props.zones?.includes(zone) ?? false}
+                  onChange={(e) => {
+                    const on = e.currentTarget.checked;
+                    const next = ZONES.filter((z) => (z === zone ? on : node.props.zones?.includes(z)));
+                    edit(
+                      "status",
+                      [{ type: "updateNode", id: node.id, props: { zones: next.length ? next : null } }],
+                      `${node.label} ${on ? "added to" : "removed from"} zone ${zone.toUpperCase()}`,
+                    );
+                  }}
+                />
+                {zone.toUpperCase()}
+              </label>
+            ))}
+          </fieldset>
         )}
         {errors.status && (
           <p className={styles.error} role="alert">
@@ -327,6 +363,15 @@ export const Inspector = forwardRef<HTMLHeadingElement, Props>(function Inspecto
               >
                 <LinkBreak size={14} aria-hidden />
               </button>
+              {e.kind === "call" && (
+                <CallSettings
+                  edge={e}
+                  name={`${label(e.from)} → ${label(e.to)}`}
+                  onChange={(patch) =>
+                    edit("edges", [{ type: "updateEdge", from: e.from, to: e.to, ...patch }], `Updated ${label(e.from)} → ${label(e.to)}`)
+                  }
+                />
+              )}
             </li>
           ))}
         </ul>
@@ -349,6 +394,54 @@ export const Inspector = forwardRef<HTMLHeadingElement, Props>(function Inspecto
     </section>
   );
 });
+
+/** Timeout, retries and circuit breaker for one call. Blank means off. */
+function CallSettings({
+  edge,
+  name,
+  onChange,
+}: {
+  edge: ArchEdge;
+  name: string;
+  onChange(patch: { timeoutMs?: number | null; retries?: number | null; breaker?: "fail" | "fallback" | null }): boolean;
+}) {
+  const on = edge.timeoutMs !== undefined || edge.retries !== undefined || edge.breaker !== undefined;
+  const commit = (key: "timeoutMs" | "retries") => (raw: string) => {
+    const trimmed = raw.trim();
+    if (trimmed === String(edge[key] ?? "")) return true;
+    return onChange({ [key]: trimmed === "" ? null : Number(trimmed) });
+  };
+  return (
+    <details className={styles.policy}>
+      <summary aria-label={`Timeout and retries for ${name}`}>Timeout and retries{on ? " · on" : ""}</summary>
+      <div className={styles.fields}>
+        <NumberField
+          label="Timeout"
+          unit="ms"
+          value={String(edge.timeoutMs ?? "")}
+          min={1}
+          max={60_000}
+          step="any"
+          range="1 to 60,000"
+          onCommit={commit("timeoutMs")}
+        />
+        <NumberField label="Retries" value={String(edge.retries ?? "")} min={0} max={5} step={1} range="0 to 5" onCommit={commit("retries")} />
+        <label className={styles.field}>
+          <span className={styles.fieldLabel}>Circuit breaker</span>
+          <select
+            className={styles.input}
+            value={edge.breaker ?? ""}
+            onChange={(e) => onChange({ breaker: (e.currentTarget.value || null) as "fail" | "fallback" | null })}
+          >
+            <option value="">Off</option>
+            <option value="fail">Reject calls</option>
+            <option value="fallback">Use a fallback</option>
+          </select>
+        </label>
+      </div>
+    </details>
+  );
+}
 
 /** "If one instance fails: success 96.3% → 54.5%" (docs/design §5.8). Only SPOFs are listed by the scan. */
 function FailureLine({ scan, id }: { scan: SpofScan; id: string }) {

@@ -40,7 +40,7 @@ app.onError((err, c) => {
   if (err instanceof HTTPException) {
     return c.json(errorBody("VALIDATION_ERROR", err.message), 400);
   }
-  console.error(JSON.stringify({ level: "error", requestId: c.get("requestId"), err: String(err) }));
+  console.error(JSON.stringify({ level: "error", requestId: c.get("requestId"), err: err.stack ?? String(err) }));
   return c.json(errorBody("INTERNAL", "Something went wrong"), 500);
 });
 

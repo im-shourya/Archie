@@ -19,7 +19,7 @@ export interface Turn {
 
 export interface RubricItem {
   dimension: "scalability" | "availability" | "data-modelling" | "trade-offs" | "communication";
-  score: number;
+  score: number | null;
   evidence: string;
   nodeIds: string[];
   unsupported: boolean;
@@ -28,7 +28,7 @@ export interface RubricItem {
 export interface Scorecard {
   checks: SloCheck[];
   rubric: RubricItem[];
-  overall: number;
+  overall: number | null;
   summary: string;
   at: number;
 }

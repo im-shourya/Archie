@@ -1,6 +1,6 @@
 # Privacy policy
 
-Effective 5 October 2026.
+Effective 23 December 2026.
 
 Archie is a system-design board you talk to. It is an open-source project maintained by Shourya ("we"), with a free public demo at archie-rb2x.onrender.com. This policy explains what happens to your information when you use that demo. If you run Archie yourself, you are the operator and this policy describes the software, not your deployment.
 
@@ -33,7 +33,7 @@ Only the AI features talk to our server: commands that the local parser doesn't 
 
 Our server passes that content to an AI provider and returns the answer. **We don't store it.** Our request logs record only a request id, the route, the status, timings, which AI model answered, token counts and the number of components on the board. They never contain your words, your board or your IP address.
 
-To keep the free demo from being abused, the server counts requests per visitor. It identifies you by a salted hash of your IP address, kept only in the server's memory (at most the 10,000 most recent visitors, and gone when the server restarts) and never written to disk or logs.
+To keep the free demo from being abused, the server counts requests per visitor, per minute and per day. It identifies you by a salted hash of your IP address, kept only in the server's memory (at most the 10,000 most recent visitors, and gone when the server restarts) and never written to disk or logs.
 
 ## AI providers
 

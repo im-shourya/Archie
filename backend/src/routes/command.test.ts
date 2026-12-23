@@ -139,3 +139,47 @@ describe("POST /api/command", () => {
     expect(((await res.json()) as ErrorResponse).error).toEqual({ code: "INTERNAL", message: "Something went wrong" });
   });
 });
+
+describe("daily quotas", () => {
+  beforeEach(() => {
+    resetRateLimits();
+    runCommand.mockResolvedValue(RESPONSE);
+    vi.stubEnv("ARCHIE_VISITOR_DAILY_CAP", "2");
+  });
+  afterEach(() => {
+    vi.useRealTimers();
+    vi.unstubAllEnvs();
+  });
+
+  const from = (ip: string, payload: unknown = body) => post(payload, {}, ip);
+
+  it("an invalid body uses no quota", async () => {
+    vi.stubEnv("ARCHIE_DAILY_CAP", "1");
+    expect((await from("10.1.0.1", { nope: true })).status).toBe(400);
+    expect((await from("10.1.0.1")).status).toBe(200);
+  });
+
+  it("caps one visitor without touching the others or the global count", async () => {
+    vi.stubEnv("ARCHIE_DAILY_CAP", "3");
+    expect((await from("10.2.0.1")).status).toBe(200);
+    expect((await from("10.2.0.1")).status).toBe(200);
+    const blocked = await from("10.2.0.1");
+    expect(blocked.status).toBe(429);
+    expect(((await blocked.json()) as ErrorResponse).error).toMatchObject({
+      code: "DAILY_CAP_REACHED",
+      message: expect.stringContaining("You've used"),
+    });
+    // The third global call is still there for someone else.
+    expect((await from("10.2.0.2")).status).toBe(200);
+  });
+
+  it("starts again at UTC midnight", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] });
+    vi.setSystemTime(new Date("2026-12-23T23:59:00Z"));
+    await from("10.3.0.1");
+    await from("10.3.0.1");
+    expect((await from("10.3.0.1")).status).toBe(429);
+    vi.setSystemTime(new Date("2026-12-24T00:00:01Z"));
+    expect((await from("10.3.0.1")).status).toBe(200);
+  });
+});

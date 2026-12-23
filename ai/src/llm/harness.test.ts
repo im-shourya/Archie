@@ -366,3 +366,20 @@ describe("runCommand: errors", () => {
     expect(create).not.toHaveBeenCalled();
   });
 });
+
+describe("answers quoting numbers that were never given", () => {
+  const answer = (message: string) => reply({ kind: "answer", message, focusNodeIds: ["pg"] });
+
+  it("asks once more, then keeps the corrected answer", async () => {
+    const { client, create } = mockClient(answer("pg takes 9999 ms."), answer("pg is at ρ=1.40."));
+    const res = await runCommand(request("why is it slow?"), { provider: client });
+    expect(create).toHaveBeenCalledTimes(2);
+    expect(res).toMatchObject({ kind: "answer", message: "pg is at ρ=1.40.", attempts: 2 });
+  });
+
+  it("answers from the simulator when the second try is wrong too", async () => {
+    const { client } = mockClient(answer("pg takes 9999 ms."), answer("pg takes 8888 ms."));
+    const res = await runCommand(request("why is it slow?"), { provider: client });
+    expect(res.message).toMatch(/^From the simulator: success .*bottleneck pg ρ=1\.40/);
+  });
+});

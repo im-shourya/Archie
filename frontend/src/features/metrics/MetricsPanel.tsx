@@ -1,17 +1,26 @@
 "use client";
 
-import type { Graph, SimResult, SpofScan } from "@archie/simulator";
+import dynamic from "next/dynamic";
+import { type Graph, type SimResult, type SpofScan } from "@archie/simulator";
 import { compact, ms, percent, usd } from "@/lib/format";
 import styles from "./metrics.module.css";
+import type { WorkloadPatch } from "./WorkloadControls";
+
+const WorkloadControls = dynamic(() => import("./WorkloadControls").then((x) => x.WorkloadControls), { ssr: false });
+const RequestTrace = dynamic(() => import("./RequestTrace").then((x) => x.RequestTrace), { ssr: false });
+const AvailabilitySection = dynamic(() => import("./AvailabilitySection").then((x) => x.AvailabilitySection), { ssr: false });
+const FaultNotes = dynamic(() => import("./FaultNotes").then((x) => x.FaultNotes), { ssr: false });
+const BreakingPoint = dynamic(() => import("./BreakingPoint").then((x) => x.BreakingPoint), { ssr: false });
 
 interface Props {
   graph: Graph;
   sim: SimResult;
   baseline: SimResult | null;
   scan: SpofScan & { pending: boolean };
+  /** Left out on read-only boards, which show the workload as text. */
+  onWorkload?: (patch: WorkloadPatch) => void;
 }
 
-const HOT = new Set(["hot", "saturated"]);
 const TICKS = 50;
 
 /** Success on a linear 0–100% half circle. Rounds down, so only a true 100% fills it. */
@@ -32,15 +41,6 @@ function Dial({ rate }: { rate: number }) {
         />
       ))}
     </svg>
-  );
-}
-
-function Delta({ before, after, unit }: { before: string; after: string; unit?: string }) {
-  return (
-    <span className={styles.delta}>
-      {before} → <strong>{after}</strong>
-      {unit ? ` ${unit}` : ""}
-    </span>
   );
 }
 
@@ -70,15 +70,9 @@ function Latency({
   );
 }
 
-export function MetricsPanel({ graph, sim, baseline, scan }: Props) {
+export function MetricsPanel({ graph, sim, baseline, scan, onWorkload }: Props) {
   const { workload } = graph;
   const label = (id: string) => graph.nodes.find((n) => n.id === id)?.label ?? id;
-  const down = graph.nodes.filter((n) => n.status === "down");
-  const newlyHot = baseline
-    ? Object.entries(sim.nodes)
-        .filter(([id, m]) => HOT.has(m.status) && !HOT.has(baseline.nodes[id]?.status ?? ""))
-        .map(([id]) => label(id))
-    : [];
 
   const bad = sim.e2e.successRate < 0.99;
   const overloaded = sim.bottleneck && sim.nodes[sim.bottleneck.id]?.status === "saturated";
@@ -93,7 +87,9 @@ export function MetricsPanel({ graph, sim, baseline, scan }: Props) {
           {compact(workload.rps)} rps · {Math.round(workload.readRatio * 100)}% reads
           {workload.peakMultiplier !== 1 ? ` · peak ×${workload.peakMultiplier}` : ""}
         </p>
+        {onWorkload && <WorkloadControls workload={workload} onWorkload={onWorkload} />}
         <p className={styles.hint}>Change it by voice: “send 20k rps, 80% reads”.</p>
+        <BreakingPoint graph={graph} />
       </section>
 
       <section aria-labelledby="m-results">
@@ -130,22 +126,11 @@ export function MetricsPanel({ graph, sim, baseline, scan }: Props) {
         </div>
       </section>
 
-      {baseline && down.length > 0 && (
-        <section aria-labelledby="m-blast" className={styles.note} data-bad="true">
-          <h3 id="m-blast" className={styles.heading}>
-            Blast radius · {down.map((n) => n.label).join(", ")} down
-          </h3>
-          <ul className={styles.list}>
-            <li>
-              Success <Delta before={percent(baseline.e2e.successRate)} after={percent(sim.e2e.successRate)} />
-            </li>
-            <li>
-              Read p99 <Delta before={ms(baseline.e2e.read.p99)} after={ms(sim.e2e.read.p99)} />
-            </li>
-            {newlyHot.length > 0 && <li>Now hot: {newlyHot.join(", ")}</li>}
-          </ul>
-        </section>
-      )}
+      {(baseline || sim.breakers) && <FaultNotes graph={graph} sim={sim} baseline={baseline} />}
+
+      <RequestTrace graph={graph} />
+
+      <AvailabilitySection graph={graph} />
 
       <section aria-labelledby="m-bottleneck" className={styles.note} data-bad={overloaded || undefined}>
         <h3 id="m-bottleneck" className={styles.heading}>

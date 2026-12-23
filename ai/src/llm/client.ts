@@ -45,7 +45,7 @@ const OUTPUT_ALLOWANCE: Record<ProviderName, number> = {
 export const DEFAULT_QUOTAS: Record<ProviderName, QuotaLimits> = {
   // Measured: gemini-3.8-flash's 429 named "GenerateRequestsPerDayPerProjectPerModel-FreeTier", limit 20.
   gemini: { rpm: 9, rpd: 19, tpm: 230_000, dayZone: "America/Los_Angeles" },
-  groq: { rpm: 28, rpd: 950, tpm: 7_600, tpd: 190_000, dayZone: "UTC" },
+  groq: { rpm: 9, rpd: 95, tpm: 7_600, tpd: 190_000, dayZone: "UTC" },
   anthropic: {},
 };
 

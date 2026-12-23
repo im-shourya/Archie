@@ -80,6 +80,12 @@ describe("assertions", () => {
 });
 
 describe("grounded", () => {
+  it("compares whole values, not substrings", () => {
+    expect(grounded("it takes 6 ms", "read p99 612 ms")).toBe(false);
+    expect(grounded("ρ is 0.83", "ρ=0.8312")).toBe(true);
+    expect(grounded("a 90% hit rate", "hit=0.9")).toBe(true);
+  });
+
   const context = "<sim>success 96.3% · bottleneck pg ρ=1.40 · read p99 1,207 ms</sim>";
 
   it("accepts numbers from the context, with or without separators and trailing zeros", () => {

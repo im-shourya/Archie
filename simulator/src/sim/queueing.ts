@@ -30,10 +30,14 @@ export function utilization(node: ArchNode, load: Load): number {
 function rawUtilization(node: ArchNode, load: Load): number {
   const p = effectiveProps(node);
   if (node.kind === "client") return 0;
+  // Database copies share the reads, but every copy has to apply every write.
   if (node.kind === "sql") {
-    return load.read / (p.shards * p.readCapacity) + load.write / (p.shards * p.writeCapacity);
+    return load.read / (p.shards * p.replicas * p.readCapacity) + load.write / (p.shards * p.writeCapacity);
   }
-  const capacity = node.kind === "nosql" ? p.shards * p.capacityRps : p.replicas * p.capacityRps;
+  if (node.kind === "nosql") {
+    return load.read / (p.shards * p.replicas * p.capacityRps) + load.write / (p.shards * p.capacityRps);
+  }
+  const capacity = p.replicas * p.capacityRps;
   return capacity > 0 ? (load.read + load.write) / capacity : 0;
 }
 
@@ -45,14 +49,25 @@ export function statusFor(rho: number): SimStatus {
 }
 
 export function queueing(node: ArchNode, load: Load): QueueingResult {
+  const result = queue(node, load);
+  // An injected fault rate drops requests on top of whatever saturation already drops.
+  const { faultRate } = effectiveProps(node);
+  return faultRate > 0 ? { ...result, errorRate: 1 - (1 - result.errorRate) * (1 - faultRate) } : result;
+}
+
+function queue(node: ArchNode, load: Load): QueueingResult {
   const total = load.read + load.write;
   if (node.status === "down") {
     return { rho: 0, meanMs: null, errorRate: total > 0 ? 1 : 0, status: "down" };
   }
-  const service = effectiveProps(node).latencyMs;
+  const { latencyMs: service, shedAt } = effectiveProps(node);
   if (node.kind === "client") return { rho: 0, meanMs: 0, errorRate: 0, status: "healthy" };
   if (total === 0) return { rho: 0, meanMs: service, errorRate: 0, status: "idle" };
   const rho = utilization(node, load);
+  // Load shedding: excess requests are refused early, so the ones let in see the latency at shedAt.
+  if (shedAt !== undefined && rho > shedAt) {
+    return { rho: shedAt, meanMs: service / (1 - shedAt), errorRate: 1 - shedAt / rho, status: statusFor(shedAt) };
+  }
   if (rho >= 1) return { rho, meanMs: null, errorRate: 1 - 1 / rho, status: "saturated" };
   return { rho, meanMs: service / (1 - rho), errorRate: 0, status: statusFor(rho) };
 }

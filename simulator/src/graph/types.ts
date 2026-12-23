@@ -39,6 +39,10 @@ export const PROP_BOUNDS = {
   latencyMs: { min: 0, max: 60_000, int: false },
   hitRate: { min: 0, max: 1, int: false },
   costPerReplica: { min: 0, max: 1_000_000, int: false },
+  slowFactor: { min: 1, max: 100, int: false },
+  faultRate: { min: 0, max: 1, int: false },
+  shedAt: { min: 0.1, max: 0.95, int: false },
+  availability: { min: 0.9, max: 0.99999, int: false },
 } as const;
 export type NumericProp = keyof typeof PROP_BOUNDS;
 
@@ -68,6 +72,16 @@ export const EdgeKindSchema = z.enum(["call", "async", "replication"]);
 export const TrafficSchema = z.enum(["all", "read", "write"]);
 export const SqlRoleSchema = z.enum(["primary", "replica"]);
 
+export const ZONES = ["a", "b", "c"] as const;
+export const ZoneSchema = z.enum(ZONES);
+const distinct = z.refine<string[]>((zones) => new Set(zones).size === zones.length, "must not repeat a zone");
+/** The zones a component runs in. */
+export const ZonesSchema = z.array(ZoneSchema).check(z.minLength(1), z.maxLength(3), distinct);
+export const DownZonesSchema = z.array(ZoneSchema).check(z.maxLength(3), distinct);
+export const TimeoutSchema = z.number().check(z.minimum(1), z.maximum(60_000));
+export const RetriesSchema = z.number().check(z.int(), z.minimum(0), z.maximum(5));
+export const BreakerSchema = z.enum(["fail", "fallback"]);
+
 export const NodePropsSchema = z.strictObject({
   replicas: propNumber("replicas"),
   shards: z.optional(propNumber("shards")),
@@ -79,6 +93,11 @@ export const NodePropsSchema = z.strictObject({
   role: z.optional(SqlRoleSchema),
   failover: z.optional(z.boolean()),
   costPerReplica: z.optional(propNumber("costPerReplica")),
+  slowFactor: z.optional(propNumber("slowFactor")),
+  faultRate: z.optional(propNumber("faultRate")),
+  shedAt: z.optional(propNumber("shedAt")),
+  availability: z.optional(propNumber("availability")),
+  zones: z.optional(ZonesSchema),
 });
 
 export const PinnedSchema = z.strictObject({ x: z.number(), y: z.number() });
@@ -101,6 +120,10 @@ export const ArchEdgeSchema = z.strictObject({
   kind: EdgeKindSchema,
   traffic: TrafficSchema,
   weight: z.optional(z.number().check(z.positive(), z.maximum(1000))),
+  cut: z.optional(z.boolean()),
+  timeoutMs: z.optional(TimeoutSchema),
+  retries: z.optional(RetriesSchema),
+  breaker: z.optional(BreakerSchema),
 });
 
 export const WorkloadSchema = z.strictObject({
@@ -114,8 +137,10 @@ export const GraphSchema = z.strictObject({
   edges: z.array(ArchEdgeSchema).check(z.maxLength(MAX_EDGES)),
   workload: WorkloadSchema,
   version: boundedInt(0),
+  downZones: z.optional(DownZonesSchema),
 });
 
+export type Zone = z.infer<typeof ZoneSchema>;
 export type NodeKind = z.infer<typeof NodeKindSchema>;
 export type NodeStatus = z.infer<typeof NodeStatusSchema>;
 export type EdgeKind = z.infer<typeof EdgeKindSchema>;

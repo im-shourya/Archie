@@ -9,9 +9,7 @@ import { getRepository } from "@archie/database";
 import { isTyping } from "@/lib/keyboard";
 import { useFit } from "../board/useFit";
 import { conversationContext, recentNodeIds, useBoardStore } from "../store/board.store";
-import { AnswerCard } from "./AnswerCard";
 import { ClarifyChips } from "./ClarifyChips";
-import { ConfirmDialog } from "./ConfirmDialog";
 import { DegradedBanner } from "./DegradedBanner";
 import { MicButton, VoiceLine } from "./MicButton";
 import styles from "./commandbar.module.css";
@@ -19,6 +17,8 @@ import { useCommand, type AiOutcome } from "./useCommand";
 import { speechErrorMessage, useSpeech } from "./useSpeech";
 
 // Loads only when the server asks for a code, not with the board (NFR-015).
+const AnswerCard = dynamic(() => import("./AnswerCard").then((m) => m.AnswerCard));
+const ConfirmDialog = dynamic(() => import("./ConfirmDialog").then((m) => m.ConfirmDialog));
 const AccessCodeDialog = dynamic(() => import("./AccessCodeDialog").then((m) => m.AccessCodeDialog));
 
 /** Hands-free submits once dictation has been still this long (docs/03 · F-01). */

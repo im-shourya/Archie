@@ -7,7 +7,7 @@ const bar = (page: Page) => page.getByRole("textbox", { name: "Command" });
 
 async function add(page: Page, name: string) {
   await page.getByRole("button", { name: /^Add/ }).click();
-  await page.getByRole("menuitem", { name }).click();
+  await page.getByRole("menuitem", { name, exact: true }).click();
 }
 
 async function emptyBoard(page: Page) {
@@ -74,9 +74,9 @@ test("the Add menu works by keyboard", async ({ page, isMobile }) => {
   await emptyBoard(page);
   await page.getByRole("button", { name: /^Add/ }).focus();
   await page.keyboard.press("Enter");
-  await expect(page.getByRole("menuitem", { name: "Service" })).toBeFocused();
+  await expect(page.getByRole("menuitem", { name: "Service", exact: true })).toBeFocused();
   await page.keyboard.press("ArrowDown");
-  await expect(page.getByRole("menuitem", { name: "Cache" })).toBeFocused();
+  await expect(page.getByRole("menuitem", { name: "Cache", exact: true })).toBeFocused();
   await page.keyboard.press("Enter");
   await expect(page.getByTestId("node-cache")).toBeVisible();
 });

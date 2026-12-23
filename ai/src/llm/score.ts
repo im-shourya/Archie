@@ -16,6 +16,7 @@ import {
 } from "./interview";
 import { SCORE_SYSTEM_PROMPT } from "./prompts/score";
 import { HarnessError, StructuredSession, type RunOptions } from "./structured";
+import { CATALOG_FACTS, unsupportedNumbers } from "./numbers";
 
 /**
  * /api/interview/score (FR-053, docs/34 Step 4). The model writes the rubric; code recomputes the
@@ -31,7 +32,6 @@ export const DIMENSIONS = [
   "communication",
 ] as const;
 export type Dimension = (typeof DIMENSIONS)[number];
-export const UNSUPPORTED_SCORE = 3;
 const MIN_EVIDENCE_CHARS = 20;
 
 export const ScoreRequestSchema = z.strictObject({
@@ -55,10 +55,11 @@ export type ScoreWire = z.infer<typeof ScoreWireSchema>;
 
 export interface RubricItem {
   dimension: Dimension;
-  score: number;
+  /** Null when not assessed. */
+  score: number | null;
   evidence: string;
   nodeIds: string[];
-  /** True when the model gave no usable evidence: the score was set to 3. */
+  /** True when the model gave no usable evidence, so there is no score. */
   unsupported: boolean;
 }
 
@@ -66,8 +67,8 @@ export interface Scorecard {
   problemId: ProblemId;
   checks: SloCheck[];
   rubric: RubricItem[];
-  /** Mean of the five rubric scores, computed in code. */
-  overall: number;
+  /** Mean of the assessed scores, computed in code; null when nothing could be assessed. */
+  overall: number | null;
   summary: string;
   model: string | null;
   timings: { contextMs: number; llmMs: number; totalMs: number };
@@ -76,31 +77,29 @@ export interface Scorecard {
 const SCORE_OUTPUT = { name: "scorecard", schema: ScoreWireSchema };
 const ms = (start: number) => Math.round((performance.now() - start) * 10) / 10;
 
-/** Repair the model's rubric: one item per dimension, in order, scores 1–5, evidence or 3. */
-export function repairRubric(wire: ScoreWire["rubric"], graph: Graph): RubricItem[] {
+/** Repair the model's rubric: one item per dimension, in order, scores 1–5, or no score without evidence. */
+export function repairRubric(wire: ScoreWire["rubric"], graph: Graph, source?: string): RubricItem[] {
   const ids = new Set(graph.nodes.map((n) => n.id));
   return DIMENSIONS.map((dimension) => {
     const item = wire.find((r) => r.dimension === dimension);
-    if (!item)
-      return { dimension, score: UNSUPPORTED_SCORE, evidence: "", nodeIds: [], unsupported: true };
+    if (!item) return { dimension, score: null, evidence: "", nodeIds: [], unsupported: true };
     const nodeIds = [...new Set(item.nodeIds.filter((id) => ids.has(id)))].slice(0, 6);
     const evidence = item.evidence.trim().replace(/\s+/g, " ").slice(0, 300);
     // Communication is judged from the transcript; every other dimension must cite the board.
     const supported =
       evidence.length >= MIN_EVIDENCE_CHARS &&
-      (dimension === "communication" || nodeIds.length > 0);
-    if (!supported)
-      return { dimension, score: UNSUPPORTED_SCORE, evidence, nodeIds, unsupported: true };
-    const score = Math.min(
-      5,
-      Math.max(1, Math.round(Number.isFinite(item.score) ? item.score : UNSUPPORTED_SCORE)),
-    );
+      (dimension === "communication" || nodeIds.length > 0) &&
+      (source === undefined || unsupportedNumbers(evidence, source, true).length === 0);
+    if (!supported || !Number.isFinite(item.score)) return { dimension, score: null, evidence, nodeIds, unsupported: true };
+    const score = Math.min(5, Math.max(1, Math.round(item.score)));
     return { dimension, score, evidence, nodeIds, unsupported: false };
   });
 }
 
-export function overallScore(rubric: readonly RubricItem[]): number {
-  return Math.round((rubric.reduce((sum, r) => sum + r.score, 0) / rubric.length) * 10) / 10;
+export function overallScore(rubric: readonly RubricItem[]): number | null {
+  const scores = rubric.flatMap((r) => (r.score === null ? [] : [r.score]));
+  if (scores.length === 0) return null;
+  return Math.round((scores.reduce((sum, n) => sum + n, 0) / scores.length) * 10) / 10;
 }
 
 export async function runScore(input: unknown, options: RunOptions = {}): Promise<Scorecard> {
@@ -134,7 +133,7 @@ export async function runScore(input: unknown, options: RunOptions = {}): Promis
   });
   try {
     const { data } = await session.call([{ role: "user", text: userMessage }]);
-    const rubric = repairRubric(data.rubric, req.graph);
+    const rubric = repairRubric(data.rubric, req.graph, `${userMessage}\n${CATALOG_FACTS}`);
     const { llmMs, model } = session.stats();
     return {
       problemId: req.problemId,

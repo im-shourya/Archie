@@ -1,11 +1,11 @@
 "use client";
 
 import Link from "next/link";
-import { ArrowArcLeft, ArrowArcRight, ArrowLeft, DownloadSimple, Flag, ListMagnifyingGlass, PencilSimpleLine, ShareNetwork } from "@phosphor-icons/react/dist/ssr";
+import { ArrowArcLeft, ArrowArcRight, ArrowLeft, DownloadSimple, Flag, Lightning, ListMagnifyingGlass, PencilSimpleLine, ShareNetwork } from "@phosphor-icons/react/dist/ssr";
 import { LogoMark } from "@/components/brand/LogoMark";
 import { percent } from "@/lib/format";
 import { isTyping } from "@/lib/keyboard";
-import { useEffect, useRef, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import dynamic from "next/dynamic";
 import { ReactFlowProvider, useReactFlow } from "@xyflow/react";
 import {
@@ -17,7 +17,6 @@ import {
   type TemplateId,
 } from "@archie/simulator";
 import { CommandBar } from "../commandbar/CommandBar";
-import { Inspector } from "../inspector/Inspector";
 import { MetricsPanel } from "../metrics/MetricsPanel";
 import { useBoardStore } from "../store/board.store";
 import { Canvas } from "./Canvas";
@@ -25,7 +24,6 @@ import { BottomSheet, type Snap } from "./BottomSheet";
 import { AddMenu } from "./AddMenu";
 import { OverflowMenu } from "./OverflowMenu";
 import { disconnect } from "./TrafficEdge";
-import { EventLog } from "./EventLog";
 import { useCompactLayout } from "./useCompactLayout";
 import { useFit } from "./useFit";
 import { useSimulation } from "./useSimulation";
@@ -38,7 +36,11 @@ import { EXPORT_KINDS, EXPORT_LABEL, useExport } from "../export/useExport";
 const ReviewPanel = dynamic(() => import("../review/ReviewPanel").then((m) => m.ReviewPanel), {
   ssr: false,
 });
+const EventLog = dynamic(() => import("./EventLog").then((m) => m.EventLog), { ssr: false });
+const ChaosPanel = dynamic(() => import("../chaos/ChaosPanel").then((m) => m.ChaosPanel), { ssr: false });
 const ChatPanel = dynamic(() => import("../chat/ChatPanel").then((m) => m.ChatPanel), { ssr: false });
+// The Inspector loads with its first selection, which keeps the board's first load small.
+const Inspector = dynamic(() => import("../inspector/Inspector").then((m) => m.Inspector), { ssr: false });
 const Dithered404 = dynamic(() => import("@/features/notfound/Dithered404").then((m) => m.Dithered404), {
   ssr: false,
   loading: () => <div className={notFound.small} />,
@@ -202,12 +204,13 @@ function SimulatedBoard({ graph, tab, onTab, problem, interview }: BoardProps) {
   const scan = useSpofScan(graph);
   const slo = useSloChecks(graph, problem);
   const reviewOpen = useBoardStore((s) => s.reviewOpen);
+  const chaosOpen = useBoardStore((s) => s.chaosOpen);
   const setReviewOpen = useBoardStore((s) => s.setReviewOpen);
   const selection = useBoardStore((s) => s.selection);
   const events = useBoardStore((s) => s.events);
   const selected =
     selection.length === 1 ? graph.nodes.find((n) => n.id === selection[0]) : undefined;
-  const heading = useRef<HTMLHeadingElement>(null);
+  const heading = useRef<HTMLHeadingElement | null>(null);
   const keyboard = useLastInputWasKeyboard();
 
   // Selecting one component opens the Inspector (FR-016); by keyboard, focus follows it.
@@ -216,8 +219,8 @@ function SimulatedBoard({ graph, tab, onTab, problem, interview }: BoardProps) {
   const { compact } = useCompactLayout();
   const [snap, setSnap] = useState<Snap>("peek");
   useEffect(() => {
-    if (reviewOpen) setSnap((s) => (s === "peek" ? "half" : s));
-  }, [reviewOpen]);
+    if (reviewOpen || chaosOpen) setSnap((s) => (s === "peek" ? "half" : s));
+  }, [reviewOpen, chaosOpen]);
   const sheetRequest = useBoardStore((s) => s.sheetRequest);
   useEffect(() => {
     if (sheetRequest > 0) setSnap("full");
@@ -229,12 +232,25 @@ function SimulatedBoard({ graph, tab, onTab, problem, interview }: BoardProps) {
     setSnap((s) => (s === "peek" ? "half" : s));
     pendingFocus.current = keyboard.current;
   }, [selectedId, onTab, keyboard, setReviewOpen]);
+  // The Inspector is lazy: on its first use it mounts after this component has rendered.
+  const headingRef = useCallback((el: HTMLHeadingElement | null) => {
+    heading.current = el;
+    if (!el || !pendingFocus.current) return;
+    pendingFocus.current = false;
+    el.focus();
+  }, []);
   // Runs after the Inspector has mounted (the tab switch is a separate render).
   useEffect(() => {
     if (tab !== "inspector" || !pendingFocus.current || !heading.current) return;
     pendingFocus.current = false;
     heading.current.focus();
   });
+
+  const setWorkload = (patch: Partial<typeof graph.workload>) => {
+    const { apply, notify } = useBoardStore.getState();
+    const result = apply([{ type: "setWorkload", ...patch }], { utterance: null, source: "inspector" });
+    if (!result.ok) notify(result.errors[0]?.message ?? "Couldn’t change the workload.", false);
+  };
 
   const label = (id: string) => graph.nodes.find((n) => n.id === id)?.label ?? id;
   const body = (
@@ -251,7 +267,8 @@ function SimulatedBoard({ graph, tab, onTab, problem, interview }: BoardProps) {
       {/* Focusable because it scrolls, and Metrics has nothing else to focus. */}
       <div id="side-panel-body" role="tabpanel" aria-labelledby={`tab-${tab}`} tabIndex={0} className={styles.page}>
         {reviewOpen && <ReviewPanel graph={graph} problem={problem} />}
-        {!reviewOpen && (
+        {chaosOpen && <ChaosPanel graph={graph} />}
+        {!reviewOpen && !chaosOpen && (
           <>
             {tab === "interview" && problem && interview && (
               <InterviewPanel
@@ -263,12 +280,12 @@ function SimulatedBoard({ graph, tab, onTab, problem, interview }: BoardProps) {
               />
             )}
             {tab === "metrics" && (
-              <MetricsPanel graph={graph} sim={sim} baseline={baseline} scan={scan} />
+              <MetricsPanel graph={graph} sim={sim} baseline={baseline} scan={scan} onWorkload={setWorkload} />
             )}
             {tab === "inspector" &&
               (selected ? (
                 <Inspector
-                  ref={heading}
+                  ref={headingRef}
                   graph={graph}
                   sim={sim}
                   node={selected}
@@ -358,6 +375,7 @@ interface TopActionsProps {
 function TopActions({ compact, interview, hasNodes, onFinish, onRename }: TopActionsProps) {
   const undo = useBoardStore((s) => s.undo);
   const redo = useBoardStore((s) => s.redo);
+  const setChaosOpen = useBoardStore((s) => s.setChaosOpen);
   const reviewOpen = useBoardStore((s) => s.reviewOpen);
   const setReviewOpen = useBoardStore((s) => s.setReviewOpen);
   const notify = useBoardStore((s) => s.notify);
@@ -415,6 +433,11 @@ function TopActions({ compact, interview, hasNodes, onFinish, onRename }: TopAct
           <ListMagnifyingGlass size={22} aria-hidden /> <span className={styles.tip}>Review</span>
         </button>
       )}
+      {!compact && hasNodes && (
+        <button type="button" className={`${styles.tile} ${styles.butter}`} onClick={() => setChaosOpen(true)}>
+          <Lightning size={22} aria-hidden /> <span className={styles.tip}>Chaos</span>
+        </button>
+      )}
       <button
         type="button"
         className={compact ? styles.iconButton : styles.tile}
@@ -448,6 +471,7 @@ function TopActions({ compact, interview, hasNodes, onFinish, onRename }: TopAct
             ...(hasNodes
               ? [{ label: "Share link", icon: <ShareNetwork size={16} aria-hidden />, onSelect: share }, ...exportItems]
               : []),
+            ...(hasNodes ? [{ label: "Chaos", icon: <Lightning size={16} aria-hidden />, onSelect: () => setChaosOpen(true) }] : []),
             { label: "Rename board", icon: <PencilSimpleLine size={16} aria-hidden />, onSelect: onRename },
           ]}
         />

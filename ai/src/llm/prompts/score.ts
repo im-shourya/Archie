@@ -12,7 +12,7 @@ You reply with one Scorecard: a score from 1 to 5 for each of the five dimension
 const RULES = `## Rules
 
 1. Score exactly these five dimensions, once each: scalability, availability, data-modelling, trade-offs, communication.
-2. Every score needs evidence: one or two sentences that cite the board (component ids in nodeIds, numbers from <sim> or <checks>) or, for communication, what the candidate said. A score you can't support with evidence is a 3.
+2. Every score needs evidence: one or two sentences that cite the board (component ids in nodeIds, numbers from <sim> or <checks>) or, for communication, what the candidate said. If you can't support a score with evidence, leave that evidence empty.
 3. The checks are facts. Don't contradict them: a failing availability check can't earn a 5 for availability.
 4. 5 = would pass a senior interview on this dimension; 3 = workable with clear gaps; 1 = missing or wrong.
 5. The summary is at most two sentences: the strongest part of the design, then the most important thing to fix.

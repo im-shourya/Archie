@@ -1,6 +1,7 @@
 import { effectiveProps, type ArchEdge } from "../graph";
 import { isUp, ROUTING_KINDS, type Model } from "./model";
 import { fanOutPlan, routingTargets } from "./plan";
+import { samplingMean } from "./queueing";
 import type { Propagation } from "./propagate";
 import type { RequestClass } from "./types";
 
@@ -9,8 +10,13 @@ import type { RequestClass } from "./types";
  * touches drops it (saturation, e) or is down, or a routing step has no healthy target.
  * Async calls only need the enqueue to succeed.
  */
+/** Share of calls an open circuit breaker still lets through, to see if the dependency is back. */
+export const BREAKER_PROBE = 0.05;
+
 export interface Reliability {
-  /** P(fail) for a request of `cls` sent along `edge`. */
+  /** P(fail) for one attempt along `edge`: the dependency fails or the timeout passes. */
+  attemptFail(edge: ArchEdge, cls: RequestClass): number;
+  /** P(fail) for a request of `cls` sent along `edge`, after retries and the breaker. */
   edgeFail(edge: ArchEdge, cls: RequestClass): number;
   /** P(fail) for a request of `cls` arriving at node `id`. */
   nodeFail(id: string, cls: RequestClass): number;
@@ -32,10 +38,56 @@ export function reliability(model: Model, prop: Propagation): Reliability {
     return cluster.pool.reduce((s, m) => s + nodeFail(m, cls), 0) / cluster.pool.length;
   }
 
-  function edgeFail(edge: ArchEdge, cls: RequestClass): number {
-    if (edge.kind === "async") return enqueueFail(edge.to);
+  // Mean time of a whole downstream call, for timeouts.
+  // shortcut: ignores nested timeouts and retries, and treats the total as exponential.
+  const means = new Map<string, number>();
+  function nodeMean(id: string, cls: RequestClass): number {
+    const key = `${id}|${cls}`;
+    const cached = means.get(key);
+    if (cached !== undefined) return cached;
+    means.set(key, 0); // guards against cycles
+    const node = model.byId.get(id)!;
+    if (node.status === "down") return 0;
+    let ms = samplingMean(node, prop.queueing.get(id)!);
+    if (ROUTING_KINDS.has(node.kind) || node.kind === "cdn") {
+      const miss = node.kind === "cdn" && cls === "read" ? 1 - effectiveProps(node).hitRate : 1;
+      for (const t of routingTargets(model, id, cls).targets) ms += miss * t.share * callMean(t.edge, cls);
+    } else if (node.kind !== "queue") {
+      const plan = fanOutPlan(model, id, cls);
+      for (const e of [...plan.caches, ...plan.others]) ms += callMean(e, cls);
+      for (const e of plan.stores) ms += (1 - plan.hitRate) * callMean(e, cls);
+    }
+    means.set(key, ms);
+    return ms;
+  }
+
+  function callMean(edge: ArchEdge, cls: RequestClass): number {
+    if (edge.cut) return 0;
+    if (edge.kind === "async") return samplingMean(model.byId.get(edge.to)!, prop.queueing.get(edge.to)!);
+    const cluster = model.clusters.get(edge.to);
+    if (!cluster) return nodeMean(edge.to, cls);
+    if (cls === "write") return cluster.writer ? nodeMean(cluster.writer, cls) : 0;
+    return cluster.pool.reduce((s, m) => s + nodeMean(m, cls), 0) / Math.max(1, cluster.pool.length);
+  }
+
+  function attemptFail(edge: ArchEdge, cls: RequestClass): number {
+    if (edge.cut) return 1;
     if (edge.kind === "replication") return nodeFail(edge.to, cls);
-    return reachFail(edge.to, cls);
+    const fail = edge.kind === "async" ? enqueueFail(edge.to) : reachFail(edge.to, cls);
+    if (edge.timeoutMs === undefined) return fail;
+    const mean = callMean(edge, cls);
+    const late = mean > 0 ? Math.exp(-edge.timeoutMs / mean) : 0;
+    return 1 - (1 - fail) * (1 - late);
+  }
+
+  function edgeFail(edge: ArchEdge, cls: RequestClass): number {
+    const p = attemptFail(edge, cls);
+    const open = prop.open.has(`${edge.id}|${cls}`);
+    if (!open && !edge.retries) return p;
+    const success = 1 - p ** ((edge.retries ?? 0) + 1);
+    if (!open) return 1 - success;
+    const rejected = edge.breaker === "fallback" ? 1 - BREAKER_PROBE : 0;
+    return 1 - (BREAKER_PROBE * success + rejected);
   }
 
   function nodeFail(id: string, cls: RequestClass): number {
@@ -73,5 +125,5 @@ export function reliability(model: Model, prop: Propagation): Reliability {
     return result;
   }
 
-  return { edgeFail, nodeFail };
+  return { attemptFail, edgeFail, nodeFail };
 }

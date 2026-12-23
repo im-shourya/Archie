@@ -241,3 +241,179 @@ describe("determinism and edge cases", () => {
 function structuredCloneGraph(g: Graph): Graph {
   return JSON.parse(JSON.stringify(g)) as Graph;
 }
+
+describe("cache shielding: 1,000 rps, 90% reads, hit rate 0.9", () => {
+  const board = (edges: [string, string][], store: "sql" | "external" | "search" = "sql") =>
+    build([
+      { type: "addNode", id: "client", kind: "client", label: "Users" },
+      { type: "addNode", id: "api", kind: "service", label: "API" },
+      { type: "addNode", id: "redis", kind: "cache", label: "Redis", props: { hitRate: 0.9 } },
+      { type: "addNode", id: "db", kind: store, label: "DB" },
+      { type: "connect", from: "client", to: "api" },
+      ...edges.map(([from, to]): Op => ({ type: "connect", from, to })),
+      { type: "setWorkload", rps: 1_000, readRatio: 0.9, peakMultiplier: 1 },
+    ]);
+  const at = (g: Graph) => {
+    const db = simulate(g).nodes.db!;
+    return [Math.round(db.lambdaRead), Math.round(db.lambdaWrite)];
+  };
+  const inline: [string, string][] = [["api", "redis"], ["redis", "db"]];
+
+  // 900 reads × 0.1 miss = 90; every write passes through.
+  it("inline cache: the database behind it gets the misses and the writes", () => {
+    expect(at(board(inline))).toEqual([90, 100]);
+  });
+
+  it("cache-aside is unchanged", () => {
+    expect(at(board([["api", "redis"], ["api", "db"]]))).toEqual([90, 100]);
+  });
+
+  it("cache-aside shields an external service when there is no database", () => {
+    expect(at(board([["api", "redis"], ["api", "db"]], "external"))).toEqual([90, 100]);
+  });
+
+  it("an inline cache also shields a search index", () => {
+    expect(at(board(inline, "search"))).toEqual([90, 100]);
+  });
+
+  // A literal reading of the drawing: two paths to the database, each taking the misses.
+  // Reads: 90 from the API's cache-aside miss plus 90 from the cache's own miss = 180.
+  it("all three edges drawn: both paths reach the database", () => {
+    expect(at(board([["api", "redis"], ["api", "db"], ["redis", "db"]]))).toEqual([180, 100]);
+  });
+
+  it("writes pass through the inline cache and fail with the database", () => {
+    const sim = simulate(edit(board(inline), [{ type: "fail", id: "db" }]));
+    // Reads: the 0.9 hits still succeed. Writes all need the database: 0.9 × 0.9 + 0.1 × 0 = 0.81.
+    expect(sim.e2e.successRate).toBeCloseTo(0.81, 6);
+  });
+
+  it("a down inline cache fails requests instead of being skipped", () => {
+    const sim = simulate(edit(board(inline), [{ type: "fail", id: "redis" }]));
+    expect(sim.e2e.successRate).toBeCloseTo(0, 6);
+    expect(sim.nodes.db!.lambdaRead).toBe(0);
+  });
+});
+
+describe("database replicas: copies serve reads, every copy takes every write", () => {
+  // Catalog-independent numbers: read capacity 1,000, write capacity 500, 1,000 rps at 50% reads.
+  const rho = (kind: "sql" | "nosql", replicas: number) => {
+    const props =
+      kind === "sql"
+        ? { replicas, readCapacity: 1_000, writeCapacity: 500 }
+        : { replicas, capacityRps: 1_000 };
+    const g = build([
+      { type: "addNode", id: "client", kind: "client", label: "Users" },
+      { type: "addNode", id: "db", kind, label: "DB", props },
+      { type: "connect", from: "client", to: "db" },
+      { type: "setWorkload", rps: 1_000, readRatio: 0.5, peakMultiplier: 1 },
+    ]);
+    return simulate(g).nodes.db!.rho;
+  };
+
+  // sql: 500/1,000 + 500/500 = 1.5, then 500/4,000 + 500/500 = 1.125.
+  it("sql replicas lower only the read share", () => {
+    expect(rho("sql", 1)).toBeCloseTo(1.5, 6);
+    expect(rho("sql", 4)).toBeCloseTo(1.125, 6);
+  });
+
+  // nosql: 500/1,000 + 500/1,000 = 1.0, then 500/4,000 + 500/1,000 = 0.625.
+  it("nosql replicas lower only the read share", () => {
+    expect(rho("nosql", 1)).toBeCloseTo(1, 6);
+    expect(rho("nosql", 4)).toBeCloseTo(0.625, 6);
+  });
+});
+
+describe("faults", () => {
+  const service = build([
+    { type: "addNode", id: "client", kind: "client", label: "Users" },
+    { type: "addNode", id: "api", kind: "service", label: "API", props: { capacityRps: 1_000, latencyMs: 20 } },
+    { type: "addNode", id: "db", kind: "sql", label: "DB" },
+    { type: "connect", from: "client", to: "api" },
+    { type: "connect", from: "api", to: "db" },
+    { type: "setWorkload", rps: 250, readRatio: 0.9, peakMultiplier: 1 },
+  ]);
+
+  // Slowed ×2: capacity 500, latency 40 ms. ρ = 250/500 = 0.5, W = 40/(1 − 0.5) = 80 ms. Cost unchanged.
+  it("slow ×2 halves capacity and doubles latency", () => {
+    const sim = simulate(edit(service, [{ type: "updateNode", id: "api", props: { slowFactor: 2 } }]));
+    expect(sim.nodes.api!.rho).toBeCloseTo(0.5, 6);
+    expect(sim.nodes.api!.meanMs).toBeCloseTo(80, 6);
+    expect(sim.nodes.api!.explanation).toMatch(/^Slowed ×2\./);
+    expect(sim.costMonthly).toBe(simulate(service).costMonthly);
+  });
+
+  it("a 10% fault rate serves and forwards 90%", () => {
+    const sim = simulate(edit(service, [{ type: "updateNode", id: "api", props: { faultRate: 0.1 } }]));
+    expect(sim.e2e.successRate).toBeCloseTo(0.9, 6);
+    expect(sim.nodes.db!.lambdaRead + sim.nodes.db!.lambdaWrite).toBeCloseTo(225, 6);
+  });
+
+  it("cutting the only database connection fails every request", () => {
+    const sim = simulate(edit(service, [{ type: "updateEdge", from: "api", to: "db", cut: true }]));
+    expect(sim.e2e.successRate).toBe(0);
+    expect(sim.nodes.db!.lambdaRead).toBe(0);
+    expect(sim.nodes.db!.explanation).toMatch(/^Cut off/);
+    expect(sim.e2e.read.p50).toBeNull();
+  });
+
+  it("a balancer routes around one cut target", () => {
+    const sim = simulate(
+      build([
+        { type: "addNode", id: "client", kind: "client", label: "Users" },
+        { type: "addNode", id: "lb", kind: "lb", label: "LB" },
+        { type: "addNode", id: "a", kind: "service", label: "A" },
+        { type: "addNode", id: "b", kind: "service", label: "B" },
+        { type: "connect", from: "client", to: "lb" },
+        { type: "connect", from: "lb", to: "a" },
+        { type: "connect", from: "lb", to: "b" },
+        { type: "updateEdge", from: "lb", to: "a", cut: true },
+        { type: "setWorkload", rps: 100, readRatio: 0.9, peakMultiplier: 1 },
+      ]),
+    );
+    expect(sim.e2e.successRate).toBeCloseTo(1, 6);
+    expect(sim.nodes.b!.lambdaRead).toBeCloseTo(90, 6);
+  });
+});
+
+describe("zones", () => {
+  const api = (replicas: number, zones: ("a" | "b")[]) =>
+    build([
+      { type: "addNode", id: "client", kind: "client", label: "Users" },
+      { type: "addNode", id: "api", kind: "service", label: "API", props: { replicas, zones, capacityRps: 100 } },
+      { type: "connect", from: "client", to: "api" },
+      { type: "setWorkload", rps: 100, readRatio: 0.9, peakMultiplier: 1 },
+    ]);
+  const without = (g: Graph) => simulate(edit(g, [{ type: "failZone", zone: "a" }]));
+
+  // 4 instances over A, B, A, B: A takes 2, so ρ goes from 100/400 to 100/200.
+  it("removes the instances in the failed zone, and cost stays", () => {
+    const g = api(4, ["a", "b"]);
+    expect(simulate(g).nodes.api!.rho).toBeCloseTo(0.25, 6);
+    expect(without(g).nodes.api!.rho).toBeCloseTo(0.5, 6);
+    expect(without(g).costMonthly).toBe(simulate(g).costMonthly);
+    expect(without(g).nodes.api!.explanation).toMatch(/^Zone A down\./);
+  });
+
+  it("takes down a component with nothing left elsewhere", () => {
+    const sim = without(api(1, ["a", "b"]));
+    expect(sim.nodes.api!.status).toBe("down");
+    expect(sim.e2e.successRate).toBe(0);
+  });
+
+  it("fails over to a replica in another zone and keeps taking writes", () => {
+    const sim = without(
+      build([
+        { type: "addNode", id: "client", kind: "client", label: "Users" },
+        { type: "addNode", id: "pg", kind: "sql", label: "Primary", props: { zones: ["a"], failover: true } },
+        { type: "addNode", id: "r1", kind: "sql", label: "Replica", props: { role: "replica", zones: ["b"] } },
+        { type: "connect", from: "client", to: "pg" },
+        { type: "connect", from: "pg", to: "r1", kind: "replication" },
+        { type: "setWorkload", rps: 100, readRatio: 0.9, peakMultiplier: 1 },
+      ]),
+    );
+    expect(sim.e2e.successRate).toBeCloseTo(1, 6);
+    expect(sim.nodes.r1!.lambdaWrite).toBeCloseTo(10, 6);
+    expect(sim.nodes.r1!.promotedFrom).toBe("pg");
+  });
+});

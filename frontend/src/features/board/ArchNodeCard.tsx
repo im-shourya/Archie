@@ -48,6 +48,9 @@ function details(node: ArchNode): string[] {
   if (node.kind === "sql" && node.props.role) parts.push(node.props.role);
   if ((node.props.shards ?? 1) > 1) parts.push(`${node.props.shards} shards`);
   if (node.props.hitRate !== undefined) parts.push(`hit ${Math.round(node.props.hitRate * 100)}%`);
+  if (node.props.zones) parts.push(`zone ${node.props.zones.join(" ").toUpperCase()}`);
+  if ((node.props.slowFactor ?? 1) > 1) parts.push(`slowed ×${node.props.slowFactor}`);
+  if (node.props.faultRate) parts.push(`fails ${Math.round(node.props.faultRate * 1000) / 10}%`);
   return parts;
 }
 

@@ -30,7 +30,7 @@ export function toAppError(err: unknown, c: Context): never {
         level: "error",
         requestId: c.get("requestId"),
         code: err.code,
-        cause: String(err.cause),
+        cause: err.cause instanceof Error ? (err.cause.stack ?? String(err.cause)) : String(err.cause),
       }),
     );
   }

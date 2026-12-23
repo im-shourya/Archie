@@ -50,10 +50,10 @@ test("Play steps through to the end, and Exit returns to the board", async ({ pa
   await recordSession(page, isMobile);
   if (isMobile) await page.getByRole("button", { name: "Expand panel" }).click();
   await page.getByRole("slider", { name: "Replay step" }).fill("2");
-  await page.getByRole("button", { name: "Play" }).click();
-  await expect(page.getByRole("button", { name: "Pause" })).toBeVisible();
+  await page.getByRole("button", { name: "Play", exact: true }).click();
+  await expect(page.getByRole("button", { name: "Pause", exact: true })).toBeVisible();
   await expect(page.getByText("Step 4 of 4")).toBeVisible({ timeout: 6_000 });
-  await expect(page.getByRole("button", { name: "Play" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Play", exact: true })).toBeVisible();
   await page.getByRole("link", { name: "Exit replay, back to the board" }).click();
   await expect(page.getByRole("textbox", { name: "Board name" })).toBeVisible();
 });
