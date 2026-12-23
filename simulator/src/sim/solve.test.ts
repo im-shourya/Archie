@@ -2,6 +2,7 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { applyBatch, emptyGraph, type Graph, type Op } from "../graph";
 import { simulate } from "./simulate";
+import { successRate } from "./spof";
 
 function build(ops: Op[], rps = 100): Graph {
   const r = applyBatch(emptyGraph(), [
