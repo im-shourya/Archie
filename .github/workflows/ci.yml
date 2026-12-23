@@ -31,7 +31,7 @@ jobs:
           if git ls-files | grep -q '^\.claude/'; then
             echo "::error::.claude/ must never be committed"; exit 1; fi
       - name: Secret scan
-        uses: gitleaks/gitleaks-action@v2
+        uses: gitleaks/gitleaks-action@v3
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
