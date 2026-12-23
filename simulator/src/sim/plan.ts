@@ -1,5 +1,5 @@
 import { effectiveProps, type ArchEdge } from "../graph";
-import { canServe, DATASTORE_KINDS, eligibleEdges, isUp, type Model } from "./model";
+import { canServe, DATASTORE_KINDS, eligibleEdges, linkUp, type Model } from "./model";
 import type { RequestClass } from "./types";
 
 /**
@@ -18,6 +18,8 @@ export interface FanOutPlan {
   cacheAside: boolean;
 }
 
+const FALLBACK_STORE_KINDS = new Set(["search", "external", "objectstore"]);
+
 /** Memoized per run: Monte Carlo asks for the same plan thousands of times. */
 function memo<T>(model: Model, key: string, compute: () => T): T {
   if (model.memo.has(key)) return model.memo.get(key) as T;
@@ -31,19 +33,33 @@ export function fanOutPlan(model: Model, id: string, cls: RequestClass): FanOutP
 }
 
 function computePlan(model: Model, id: string, cls: RequestClass): FanOutPlan {
+  const node = model.byId.get(id)!;
   const deps = eligibleEdges(model, id, cls);
+  // A cache with something behind it is read-through: hits stop here, misses and writes pass on.
+  if (node.kind === "cache") {
+    const hitRate = cls === "read" ? effectiveProps(node).hitRate : 0;
+    return { caches: [], stores: deps, others: [], hitRate, cacheAside: false };
+  }
   const kindOf = (e: ArchEdge) => model.byId.get(e.to)!.kind;
-  // Cache-aside applies when the node talks to at least one cache and one datastore.
+  const direct = new Set(deps.map((e) => e.to));
+  // A cache is inline for this class when it forwards somewhere the caller does not call itself.
+  const inline = (e: ArchEdge) => {
+    const next = eligibleEdges(model, e.to, cls);
+    return next.length > 0 && next.every((n) => !direct.has(n.to));
+  };
+  const aside = (e: ArchEdge) => kindOf(e) === "cache" && !inline(e);
+  // Cache-aside applies when the node talks to at least one aside cache and one backing store: its
+  // databases, or without any, the slower things a cache commonly sits beside.
   const allDeps = [...eligibleEdges(model, id, "read"), ...eligibleEdges(model, id, "write")];
-  const cacheAside =
-    allDeps.some((e) => kindOf(e) === "cache") && allDeps.some((e) => DATASTORE_KINDS.has(kindOf(e)));
+  const backing = allDeps.some((e) => DATASTORE_KINDS.has(kindOf(e))) ? DATASTORE_KINDS : FALLBACK_STORE_KINDS;
+  const cacheAside = allDeps.some(aside) && allDeps.some((e) => backing.has(kindOf(e)));
 
   if (!cacheAside) return { caches: [], stores: [], others: deps, hitRate: 0, cacheAside: false };
 
-  const caches = cls === "read" ? deps.filter((e) => kindOf(e) === "cache" && isUp(model, e.to)) : [];
-  const stores = deps.filter((e) => DATASTORE_KINDS.has(kindOf(e)));
-  // In cache-aside, caches only ever see reads; down caches are simply not called.
-  const others = deps.filter((e) => kindOf(e) !== "cache" && !DATASTORE_KINDS.has(kindOf(e)));
+  const caches = cls === "read" ? deps.filter((e) => aside(e) && linkUp(model, e)) : [];
+  const stores = deps.filter((e) => backing.has(kindOf(e)));
+  // Aside caches only ever see reads; down ones are simply not called.
+  const others = deps.filter((e) => !aside(e) && !backing.has(kindOf(e)));
   const miss = caches.reduce((m, e) => m * (1 - effectiveProps(model.byId.get(e.to)!).hitRate), 1);
   return { caches, stores, others, hitRate: caches.length > 0 ? 1 - miss : 0, cacheAside: true };
 }
@@ -57,7 +73,7 @@ export interface RoutingTargets {
 export function routingTargets(model: Model, id: string, cls: RequestClass): RoutingTargets {
   return memo(model, `route|${id}|${cls}`, () => {
     const eligible = eligibleEdges(model, id, cls);
-    const healthy = eligible.filter((e) => canServe(model, e.to, cls));
+    const healthy = eligible.filter((e) => !e.cut && canServe(model, e.to, cls));
     const total = healthy.reduce((s, e) => s + (e.weight ?? 1), 0);
     return { eligible, targets: healthy.map((edge) => ({ edge, share: (edge.weight ?? 1) / total })) };
   });

@@ -46,7 +46,8 @@
 
 .topbar {
   position: relative;
-  z-index: 3;
+  /* Above the phone sheet (5), or the ⋯ menu opens behind it. */
+  z-index: 6;
   display: flex;
   flex: none;
   align-items: center;
@@ -278,6 +279,9 @@
   z-index: 20;
   display: grid;
   min-width: 200px;
+  max-width: min(300px, calc(100vw - 32px));
+  max-height: calc(100dvh - 200px);
+  overflow-y: auto;
   margin: 0;
   padding: 4px;
   border-radius: 16px;
@@ -292,8 +296,6 @@
   right: auto;
   bottom: calc(100% + 16px);
   left: -8px;
-  max-height: calc(100dvh - 200px);
-  overflow-y: auto;
 }
 
 .dock .menuItem {
@@ -315,6 +317,20 @@
   font-size: 14px;
   text-align: left;
   cursor: pointer;
+}
+
+.menuGroup {
+  padding: 10px 12px 4px;
+  color: var(--color-text-secondary);
+  font-size: 12px;
+  font-weight: 600;
+  list-style: none;
+}
+
+.menuDetail {
+  display: block;
+  color: var(--color-text-secondary);
+  font-size: 12px;
 }
 
 .menuItem:hover,
@@ -1125,6 +1141,11 @@
 
 .edge-replication {
   stroke-dasharray: 2 4;
+}
+
+.edgeCut {
+  stroke: var(--color-state-saturated);
+  stroke-dasharray: 3 6;
 }
 
 /* Phone bottom sheet (docs/33 Step 3): overlays the canvas; only the handle takes drags. */

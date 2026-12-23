@@ -421,18 +421,11 @@
   background: var(--color-text-primary);
 }
 
-.bar[data-unsupported] {
-  border-radius: 3px;
-  outline: 1px dashed var(--color-border-strong);
-  outline-offset: 2px;
-}
-
 .rubricScore {
   font:
     600 14px/1 "Schibsted Grotesk", "Source Serif 4", var(--font-sans);
   text-align: right;
 }
-
 
 @media (max-width: 767px), (max-height: 500px) {
   .disclosure,

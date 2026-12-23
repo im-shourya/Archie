@@ -43,6 +43,11 @@ function nodeSpec(node: ArchNode): string {
   if (p.readCapacity !== undefined) parts.push(`readCap=${p.readCapacity}`);
   if (p.writeCapacity !== undefined) parts.push(`writeCap=${p.writeCapacity}`);
   if (p.latencyMs !== undefined) parts.push(`lat=${p.latencyMs}ms`);
+  if (p.slowFactor !== undefined) parts.push(`slowed=x${p.slowFactor}`);
+  if (p.faultRate !== undefined) parts.push(`faultRate=${p.faultRate}`);
+  if (p.shedAt !== undefined) parts.push(`shedAt=${p.shedAt}`);
+  if (p.availability !== undefined) parts.push(`availability=${p.availability}`);
+  if (p.zones !== undefined) parts.push(`zones=${p.zones.join("+")}`);
   return `[${parts.join(" ")}]`;
 }
 
@@ -72,6 +77,10 @@ function edgeToken(edge: ArchEdge): string {
   if (edge.kind === "replication") tags.push("repl");
   else if (edge.traffic !== "all") tags.push(edge.traffic);
   if (edge.weight !== undefined) tags.push(`w=${edge.weight}`);
+  if (edge.cut) tags.push("CUT");
+  if (edge.timeoutMs !== undefined) tags.push(`timeout=${edge.timeoutMs}ms`);
+  if (edge.retries !== undefined) tags.push(`retries=${edge.retries}`);
+  if (edge.breaker !== undefined) tags.push(`breaker=${edge.breaker}`);
   return `${edge.from}${arrow}${edge.to}${tags.length ? `(${tags.join(",")})` : ""}`;
 }
 
@@ -92,6 +101,7 @@ export function graphDsl(graph: Graph, sim?: SimResult | null): string {
     ...graph.nodes.map((n) => nodeLine(n, sim)),
   ];
   if (graph.edges.length) lines.push("edges:", ...edgeLines(graph.edges));
+  if (graph.downZones?.length) lines.push(`zones down: ${graph.downZones.join(", ")}`);
   return lines.join("\n");
 }
 

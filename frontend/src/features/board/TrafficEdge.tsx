@@ -14,6 +14,7 @@ export type TrafficFlowEdge = Edge<
     errorRps: number;
     kind: "call" | "async" | "replication";
     traffic: "all" | "read" | "write";
+    cut: boolean;
     fromLabel: string;
     toLabel: string;
     editable: boolean;
@@ -37,7 +38,8 @@ export function disconnect(from: string, to: string, fromLabel: string, toLabel:
 }
 
 function TrafficEdgeImpl({ id, source, target, selected, sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition, markerEnd, data }: EdgeProps<TrafficFlowEdge>) {
-  const reduced = usePrefersReducedMotion();
+  const paused = useBoardStore((s) => s.paused);
+  const reduced = usePrefersReducedMotion() || paused;
   const [path, labelX, labelY] = getBezierPath({ sourceX, sourceY, targetX, targetY, sourcePosition, targetPosition });
   const rps = data?.rps ?? 0;
   const errorShare = rps > 0 ? (data?.errorRps ?? 0) / rps : 0;
@@ -51,7 +53,7 @@ function TrafficEdgeImpl({ id, source, target, selected, sourceX, sourceY, targe
         id={id}
         path={path}
         markerEnd={markerEnd}
-        className={[styles.edge, styles[`edge-${data?.kind ?? "call"}`], rps === 0 && styles.edgeIdle, selected && styles.edgeSelected].filter(Boolean).join(" ")}
+        className={[styles.edge, styles[`edge-${data?.kind ?? "call"}`], rps === 0 && !data?.cut && styles.edgeIdle, data?.cut && styles.edgeCut, selected && styles.edgeSelected].filter(Boolean).join(" ")}
         interactionWidth={data?.editable ? 18 : 0}
         style={{ strokeWidth: reduced ? width : Math.max(1, width - 0.5) }}
       />
@@ -73,6 +75,16 @@ function TrafficEdgeImpl({ id, source, target, selected, sourceX, sourceY, targe
           >
             <X size={14} aria-hidden />
           </button>
+        </EdgeLabelRenderer>
+      )}
+      {data?.cut && (
+        <EdgeLabelRenderer>
+          <div
+            className={`${styles.edgeLabel} ${styles.edgeFail}`}
+            style={{ transform: `translate(-50%, -50%) translate(${labelX}px, ${labelY}px)` }}
+          >
+            ✕ Cut
+          </div>
         </EdgeLabelRenderer>
       )}
       {rps > 0 && (

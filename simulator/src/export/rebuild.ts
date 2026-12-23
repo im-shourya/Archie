@@ -12,6 +12,11 @@ export function graphToBatches(graph: Graph): Op[][] {
       (e): Op => ({ type: "connect", from: e.from, to: e.to, kind: e.kind, traffic: e.traffic, ...(e.weight !== undefined ? { weight: e.weight } : {}) }),
     ),
     ...graph.nodes.filter((n) => n.status === "down").map((n): Op => ({ type: "fail", id: n.id })),
+    ...graph.edges.flatMap(({ from, to, cut, timeoutMs, retries, breaker }): Op[] => {
+      const settings = JSON.parse(JSON.stringify({ cut, timeoutMs, retries, breaker })) as object;
+      return Object.keys(settings).length > 0 ? [{ type: "updateEdge", from, to, ...settings }] : [];
+    }),
+    ...(graph.downZones ?? []).map((zone): Op => ({ type: "failZone", zone })),
   ];
   const w = graph.workload;
   const d = emptyGraph().workload;

@@ -95,3 +95,10 @@
     height: clamp(280px, calc(100dvh - 420px), 480px);
   }
 }
+
+/* The error screen's "Try again" is a button wearing the link styles. */
+.actions button {
+  border: 0;
+  font-family: inherit;
+  cursor: pointer;
+}

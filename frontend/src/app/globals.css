@@ -56,14 +56,6 @@
   --color-family-async: #665000;
   --color-family-outside: #5a554f;
 
-  /* Materials: "liquid glass" for chrome that floats over content (nav, menus, toasts).
-     Translucent fill + blur + saturation, a specular top edge and a hairline rim. */
-  --glass-fill: rgb(255 255 255 / 0.72);
-  --glass-fill-strong: rgb(255 255 255 / 0.86);
-  --glass-rim: rgb(40 30 20 / 0.09);
-  --glass-highlight: rgb(255 255 255 / 0.9);
-  --glass-blur: saturate(180%) blur(20px);
-
   /* The floating pill (site header, hero button): a pale translucent fill with a lit top edge. */
   --pill-fill: linear-gradient(rgb(255 255 255 / 0.5) 10%, rgb(255 255 255 / 0.85));
   --pill-fill-solid: #ffffff;
@@ -86,9 +78,6 @@
   --radius-lg: 18px;
   --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.04), 0 2px 8px rgb(0 0 0 / 0.04);
   --shadow-overlay: 0 0 0 0.5px rgb(0 0 0 / 0.06), 0 14px 40px -10px rgb(0 0 0 / 0.18);
-  --shadow-glass:
-    inset 0 1px 0 var(--glass-highlight), 0 0 0 0.5px var(--glass-rim),
-    0 10px 30px -12px rgb(0 0 0 / 0.18);
 
   /* Motion: Apple's ease-out curves; reduced motion turns movement off (docs/06 · Motion) */
   --ease-out: cubic-bezier(0.25, 0.1, 0.25, 1);
@@ -142,11 +131,6 @@
   --color-family-async: #f7dd6b;
   --color-family-outside: #cdd2e4;
 
-  --glass-fill: rgb(22 31 64 / 0.72);
-  --glass-fill-strong: rgb(26 36 74 / 0.88);
-  --glass-rim: rgb(255 255 255 / 0.1);
-  --glass-highlight: rgb(255 255 255 / 0.12);
-
   --pill-fill: linear-gradient(rgb(40 52 100 / 0.55) 10%, rgb(56 70 128 / 0.8));
   --pill-fill-solid: #222d5a;
   --pill-glass: linear-gradient(
@@ -162,26 +146,8 @@
 
   --shadow-raised: 0 0 0 1px rgb(255 255 255 / 0.04), 0 1px 3px rgb(0 0 0 / 0.5);
   --shadow-overlay: 0 0 0 1px rgb(255 255 255 / 0.06), 0 16px 40px -8px rgb(0 0 0 / 0.7);
-  --shadow-glass:
-    inset 0 1px 0 var(--glass-highlight), 0 0 0 0.5px var(--glass-rim),
-    0 16px 40px -12px rgb(0 0 0 / 0.7);
 
   --xy-background-pattern-color: #26315a;
-}
-
-/* Without backdrop-filter, glass would be unreadable: fall back to an opaque material. */
-@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
-  :root:root {
-    --glass-fill: var(--color-surface);
-    --glass-fill-strong: var(--color-surface);
-  }
-}
-
-@media (prefers-reduced-transparency: reduce) {
-  :root:root {
-    --glass-fill: var(--color-surface);
-    --glass-fill-strong: var(--color-surface);
-  }
 }
 
 *,
@@ -238,25 +204,6 @@ body {
   overflow: hidden;
   clip-path: inset(50%);
   white-space: nowrap;
-}
-
-/* Scroll reveal (features/home/Motion.tsx): fade, lift and un-blur once. Only hidden when scripting can show it again. */
-@media (scripting: enabled) and (prefers-reduced-motion: no-preference) {
-  [data-reveal] {
-    opacity: 0;
-    transform: translateY(32px);
-    filter: blur(6px);
-    transition:
-      opacity 800ms var(--ease-emphasized) var(--delay, 0ms),
-      transform 800ms var(--ease-emphasized) var(--delay, 0ms),
-      filter 800ms var(--ease-emphasized) var(--delay, 0ms);
-  }
-
-  [data-reveal][data-shown] {
-    opacity: 1;
-    transform: none;
-    filter: none;
-  }
 }
 
 @media (prefers-reduced-motion: reduce) {

@@ -1,5 +1,5 @@
 import { effectiveProps, type ArchEdge } from "../graph";
-import { isUp, ROUTING_KINDS, type Model } from "./model";
+import { linkUp, ROUTING_KINDS, type Model } from "./model";
 import { fanOutPlan, routingTargets } from "./plan";
 import { queueing, type Load, type QueueingResult } from "./queueing";
 import type { RequestClass } from "./types";
@@ -16,11 +16,18 @@ export interface Propagation {
   backlog: Map<string, number>;
   /** Total workload injected at up clients. */
   injected: Load;
+  /** `edgeId|class` pairs whose circuit breaker is open (see solve.ts). */
+  open: ReadonlySet<string>;
 }
 
 const CLASSES: RequestClass[] = ["read", "write"];
 
-export function propagate(model: Model): Propagation {
+export function propagate(
+  model: Model,
+  /** Attempts per request on a connection, from retries and breakers. */
+  attempts: ReadonlyMap<string, Load> = new Map(),
+  open: ReadonlySet<string> = new Set(),
+): Propagation {
   const { graph } = model;
   const arrivals = new Map<string, Load>(graph.nodes.map((n) => [n.id, { read: 0, write: 0 }]));
   const edgeLoad = new Map<string, Load>(graph.edges.map((e) => [e.id, { read: 0, write: 0 }]));
@@ -46,7 +53,8 @@ export function propagate(model: Model): Propagation {
 
   /** Deliver traffic along an edge. SQL clusters dispatch to their writer / read pool. */
   const send = (edge: ArchEdge, cls: RequestClass, rate: number) => {
-    if (rate <= 0) return;
+    if (rate <= 0 || edge.cut) return;
+    rate *= attempts.get(edge.id)?.[cls] ?? 1;
     addEdge(edge.id, cls, rate);
     const cluster = model.clusters.get(edge.to);
     if (!cluster) {
@@ -87,7 +95,7 @@ export function propagate(model: Model): Propagation {
     }
 
     if (node.kind === "queue") {
-      const consumers = (model.out.get(id) ?? []).filter((e) => e.kind !== "replication" && isUp(model, e.to));
+      const consumers = (model.out.get(id) ?? []).filter((e) => e.kind !== "replication" && linkUp(model, e));
       const capacityOf = (e: ArchEdge) => {
         const p = effectiveProps(model.byId.get(e.to)!);
         return p.replicas * p.capacityRps;
@@ -117,5 +125,5 @@ export function propagate(model: Model): Propagation {
     }
   }
 
-  return { arrivals, queueing: results, edgeLoad, backlog, injected };
+  return { arrivals, queueing: results, edgeLoad, backlog, injected, open };
 }

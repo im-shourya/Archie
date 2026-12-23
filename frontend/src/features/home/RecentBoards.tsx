@@ -3,8 +3,9 @@
 import Link from "next/link";
 import { useCallback, useEffect, useState } from "react";
 import { Trash } from "@phosphor-icons/react/dist/ssr";
-import { getRepository, type BoardSummary } from "@archie/database";
+import { encodeBackup, getRepository, type BoardSummary } from "@archie/database";
 import { FAMILY } from "@archie/simulator";
+import { BOARDS_CHANGED } from "./OpenFile";
 import { sketch, SKETCH_H, SKETCH_W } from "./sketch";
 import styles from "./recent.module.css";
 
@@ -69,7 +70,17 @@ export function RecentBoards() {
 
   useEffect(() => {
     void refresh();
+    const onChange = () => void refresh();
+    window.addEventListener(BOARDS_CHANGED, onChange);
+    return () => window.removeEventListener(BOARDS_CHANGED, onChange);
   }, [refresh]);
+
+  async function downloadAll() {
+    const { download } = await import("@/features/export/exportBoard");
+    const all = await (await getRepository()).listBoards();
+    const day = new Date().toISOString().slice(0, 10);
+    download(`archie-backup-${day}.json`, new Blob([encodeBackup(all)], { type: "application/json" }));
+  }
 
   async function remove(board: BoardSummary) {
     if (!window.confirm(`Delete “${board.name}”? This can’t be undone.`)) return;
@@ -85,6 +96,14 @@ export function RecentBoards() {
       {!persistent && (
         <p className={styles.note} role="status">
           This browser won’t save boards between visits.
+        </p>
+      )}
+      {boards !== null && boards.length > 0 && (
+        <p className={styles.note}>
+          Boards live only in this browser. A backup holds the designs, not chat or history.{" "}
+          <button type="button" className={styles.backup} onClick={() => void downloadAll()}>
+            Download all boards
+          </button>
         </p>
       )}
       {boards === null ? (

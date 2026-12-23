@@ -53,7 +53,12 @@ function explainDown(model: Model, prop: Propagation, node: ArchNode): string {
   const parents = (model.incoming.get(node.id) ?? []).map((e) => model.byId.get(e.from)!);
 
   if (node.kind === "cache") {
-    const consumer = parents.find((p) => !ROUTING_KINDS.has(p.kind) && fanOutPlan(model, p.id, "read").cacheAside);
+    // Only callers that use it cache-aside: an inline cache takes the request down with it.
+    const consumer = parents.find((p) => {
+      if (ROUTING_KINDS.has(p.kind)) return false;
+      const plan = fanOutPlan(model, p.id, "read");
+      return plan.cacheAside && !plan.others.some((e) => e.to === node.id);
+    });
     if (consumer) {
       const reads = served(prop, consumer.id).read;
       const stores = fanOutPlan(model, consumer.id, "read").stores.map((e) => model.byId.get(e.to)!.label);
@@ -83,6 +88,21 @@ function explainDown(model: Model, prop: Propagation, node: ArchNode): string {
 }
 
 export function explain(model: Model, prop: Propagation, id: string): string {
+  const node = model.byId.get(id)!;
+  const incoming = model.incoming.get(id) ?? [];
+  if (node.status !== "down" && incoming.length > 0 && incoming.every((e) => e.cut)) {
+    return "Cut off: every connection to it is cut.";
+  }
+  // Name an injected fault first: it is the cause of whatever the numbers then say.
+  const { slowFactor, faultRate } = effectiveProps(node);
+  const zonesLost = node.props.zones && model.graph.downZones?.filter((z) => node.props.zones!.includes(z));
+  const faults =
+    (zonesLost?.length ? `Zone ${zonesLost.join(", ").toUpperCase()} down. ` : "") +
+    (slowFactor > 1 ? `Slowed ×${slowFactor}. ` : "") + (faultRate > 0 ? `Fails ${pct(faultRate)}% of requests. ` : "");
+  return faults + describe(model, prop, id);
+}
+
+function describe(model: Model, prop: Propagation, id: string): string {
   const node = model.byId.get(id)!;
   const q = prop.queueing.get(id)!;
   const a = prop.arrivals.get(id)!;
@@ -116,22 +136,26 @@ export function explain(model: Model, prop: Propagation, id: string): string {
 
   let base: string;
   let suggestion: string | undefined;
+  const copies = p.replicas > 1 ? ` with ${int(p.replicas)} copies each (every copy takes every write)` : "";
   if (node.kind === "sql") {
-    base = `${int(a.read)} reads/s + ${int(a.write)} writes/s on ${plural(p.shards, "shard")} (capacity ${int(p.readCapacity)} reads / ${int(p.writeCapacity)} writes per shard) → ρ = ${fmtRho(q.rho)}`;
+    base = `${int(a.read)} reads/s + ${int(a.write)} writes/s on ${plural(p.shards, "shard")}${copies} (capacity ${int(p.readCapacity)} reads / ${int(p.writeCapacity)} writes per shard) → ρ = ${fmtRho(q.rho)}`;
     const writeShare = a.write / (p.shards * p.writeCapacity);
-    const readShare = a.read / (p.shards * p.readCapacity);
+    const readShare = a.read / (p.shards * p.replicas * p.readCapacity);
     suggestion = writeShare >= readShare ? "shard the database, or reduce writes" : "add read replicas or a cache";
   } else if (node.kind === "cache" && q.status !== "saturated") {
     const h = p.hitRate;
     return `${promotedPrefix}Hit rate ${pct(h)}%: absorbs ${int(a.read * h)} of ${int(a.read)} reads/s (ρ = ${fmtRho(q.rho)}).`;
   } else if (node.kind === "nosql") {
-    base = `${int(total)} rps on ${plural(p.shards, "shard")} × ${int(p.capacityRps)} rps → ρ = ${fmtRho(q.rho)}`;
+    base = `${int(total)} rps on ${plural(p.shards, "shard")}${copies} × ${int(p.capacityRps)} rps → ρ = ${fmtRho(q.rho)}`;
     suggestion = SUGGESTION.nosql;
   } else {
     base = `${int(total)} rps on ${int(p.replicas)} × ${int(p.capacityRps)} rps → ρ = ${fmtRho(q.rho)}`;
     suggestion = SUGGESTION[node.kind];
   }
 
+  if (p.shedAt !== undefined && q.rho === p.shedAt && q.errorRate > p.faultRate) {
+    return `${promotedPrefix}Shedding load at ${pct(p.shedAt)}% busy: ${pct(q.errorRate)}% of requests are refused, the rest stay fast.`;
+  }
   if (q.status === "saturated" && q.errorRate < 0.0005) {
     return `${promotedPrefix}${base}: running at full capacity with no headroom.${suggestion ? ` Consider: ${suggestion}.` : ""}`;
   }

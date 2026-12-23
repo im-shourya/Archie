@@ -1,10 +1,8 @@
 import { effectiveProps, type Graph } from "../graph";
 import { explain } from "./explain";
-import { buildModel } from "./model";
 import { monteCarlo } from "./montecarlo";
-import { propagate } from "./propagate";
-import { reliability } from "./reliability";
 import { fnv1a, mulberry32 } from "./rng";
+import { solve } from "./solve";
 import { successFrom } from "./spof";
 import type { EdgeMetrics, NodeMetrics, SimResult } from "./types";
 
@@ -21,14 +19,14 @@ export function seedFor(graph: Graph): number {
       n: graph.nodes.map((n) => [n.id, n.kind, n.props, n.status]),
       e: graph.edges,
       w: graph.workload,
+      // Added only when set, so existing boards keep their seed.
+      ...(graph.downZones?.length ? { z: graph.downZones } : {}),
     }),
   );
 }
 
 export function simulate(graph: Graph): SimResult {
-  const model = buildModel(graph);
-  const prop = propagate(model);
-  const rel = reliability(model, prop);
+  const { model, prop, rel, openBreakers, fallbackRps } = solve(graph);
   const seed = seedFor(graph);
 
   const nodes: Record<string, NodeMetrics> = {};
@@ -55,7 +53,8 @@ export function simulate(graph: Graph): SimResult {
     const load = prop.edgeLoad.get(edge.id)!;
     edges[edge.id] = {
       rps: round(load.read + load.write),
-      errorRps: round(load.read * rel.edgeFail(edge, "read") + load.write * rel.edgeFail(edge, "write")),
+      // Per attempt on the wire, so retries show up as extra failing calls.
+      errorRps: round(load.read * rel.attemptFail(edge, "read") + load.write * rel.attemptFail(edge, "write")),
     };
   }
 
@@ -85,5 +84,6 @@ export function simulate(graph: Graph): SimResult {
     costMonthly,
     warnings: model.warnings,
     seed,
+    ...(openBreakers > 0 ? { breakers: { open: openBreakers, fallbackRps: round(fallbackRps) } } : {}),
   };
 }

@@ -102,7 +102,13 @@ interface BoardState {
   finishPending: boolean;
   /** Design review panel (docs/design §5.7): shown in place of the side panel's tab body. */
   reviewOpen: boolean;
+  /** Closes the chaos panel too: the side panel shows one of them at a time. */
   setReviewOpen(open: boolean): void;
+  chaosOpen: boolean;
+  setChaosOpen(open: boolean): void;
+  /** Traffic particles stopped by hand (reduced motion stops them without asking). */
+  paused: boolean;
+  togglePaused(): void;
   /** Bumped when something on phones needs the bottom sheet fully open (Finish → scorecard). */
   sheetRequest: number;
   requestFinish(): void;
@@ -125,6 +131,14 @@ function scheduleSave(board: Board): void {
   saveTimer = setTimeout(() => void flushWrites(), SAVE_DEBOUNCE_MS);
 }
 
+let askedToPersist = false;
+/** Once there is something worth keeping, ask the browser not to evict it. Refusal is fine. */
+function keepStorage(): void {
+  if (askedToPersist) return;
+  askedToPersist = true;
+  void globalThis.navigator?.storage?.persist?.().catch(() => {});
+}
+
 /**
  * Write the pending board now and wait for every event write. Called before another screen reads
  * the repository (replay, opening a board) and on pagehide, so a change made just before leaving
@@ -138,6 +152,7 @@ export async function flushWrites(): Promise<void> {
     track(
       getRepository()
         .then((repo) => repo.saveBoard(board))
+        .then(keepStorage)
         .catch((err) => console.error("[archie] failed to save board", err)),
     );
   }
@@ -170,6 +185,8 @@ export const useBoardStore = create<BoardState>()((set, get) => {
   return {
     status: "idle",
     persistent: true,
+    paused: false,
+    togglePaused: () => set((s) => ({ paused: !s.paused })),
     board: null,
     events: [],
     undoStack: [],
@@ -183,9 +200,11 @@ export const useBoardStore = create<BoardState>()((set, get) => {
     chatSubmit: null,
     sheetRequest: 0,
     reviewOpen: false,
+    chaosOpen: false,
+    setChaosOpen: (open) => set({ chaosOpen: open, reviewOpen: false }),
 
     setReviewOpen(open) {
-      set({ reviewOpen: open });
+      set({ reviewOpen: open, chaosOpen: false });
     },
 
     requestFinish() {
@@ -217,7 +236,7 @@ export const useBoardStore = create<BoardState>()((set, get) => {
     },
 
     async load(id) {
-      set({ status: "loading", board: null, events: [], undoStack: [], redoStack: [], selection: [], focus: [], reviewOpen: false, chatSubmit: null });
+      set({ status: "loading", board: null, events: [], undoStack: [], redoStack: [], selection: [], focus: [], reviewOpen: false, chaosOpen: false, chatSubmit: null });
       await flushWrites();
       const repo = await getRepository();
       const [board, events] = await Promise.all([repo.getBoard(id), repo.listEvents(id)]);

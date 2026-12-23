@@ -7,14 +7,14 @@ import {
   ScoreRequestSchema,
 } from "@archie/ai/llm";
 import { accessCode } from "../middleware/accessCode";
-import { rateLimit } from "../middleware/rateLimit";
+import { dailyLimit, rateLimit } from "../middleware/rateLimit";
 import { toAppError, validationHook } from "./ai";
 
 export const INTERVIEW_PER_MINUTE = 10;
 
 /**
  * Interview mode (docs/16, docs/34 Steps 3–4). Same pipeline as /api/command:
- * accessCode → rateLimit → zValidator → harness. The simulator computes every check server-side.
+ * accessCode → rateLimit → zValidator → dailyLimit → harness. The simulator computes every check server-side.
  */
 export const interview = new Hono()
   .post(
@@ -22,6 +22,7 @@ export const interview = new Hono()
     accessCode,
     rateLimit(INTERVIEW_PER_MINUTE),
     zValidator("json", InterviewTurnRequestSchema, validationHook),
+    dailyLimit,
     async (c) => {
       const body = c.req.valid("json");
       try {
@@ -47,6 +48,7 @@ export const interview = new Hono()
     accessCode,
     rateLimit(INTERVIEW_PER_MINUTE),
     zValidator("json", ScoreRequestSchema, validationHook),
+    dailyLimit,
     async (c) => {
       const body = c.req.valid("json");
       try {

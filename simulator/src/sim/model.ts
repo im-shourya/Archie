@@ -1,4 +1,4 @@
-import type { ArchEdge, ArchNode, Graph } from "../graph";
+import { effectiveProps, type ArchEdge, type ArchNode, type Graph } from "../graph";
 import type { RequestClass } from "./types";
 
 /**
@@ -36,6 +36,45 @@ export interface Model {
 
 export function isUp(model: Model, id: string): boolean {
   return model.byId.get(id)?.status === "up";
+}
+
+/** Can anything be sent along this edge: the connection is whole and the far end is up. */
+export function linkUp(model: Model, edge: ArchEdge): boolean {
+  return !edge.cut && isUp(model, edge.to);
+}
+
+/**
+ * Faults that act as changed numbers. A component slowed ×N holds each request N times as long with
+ * the same workers, so its latency grows and its capacity shrinks by N. Cost ignores this.
+ *
+ * Instance i of a component runs in zones[i % zones.length]. A failed zone takes its instances with
+ * it, and a component with none left is down.
+ */
+function resolveFaults(graph: Graph): Graph {
+  const lost = new Set(graph.downZones);
+  if (lost.size === 0 && !graph.nodes.some((n) => (n.props.slowFactor ?? 1) > 1)) return graph;
+  const nodes = graph.nodes.map((input) => {
+    let n = input;
+    const zones = n.props.zones;
+    if (zones && lost.size > 0) {
+      let left = 0;
+      for (let i = 0; i < n.props.replicas; i++) if (!lost.has(zones[i % zones.length]!)) left++;
+      if (left === 0) n = { ...n, status: "down" };
+      else if (left < n.props.replicas) n = { ...n, props: { ...n.props, replicas: left } };
+    }
+    const p = effectiveProps(n);
+    const by = p.slowFactor;
+    if (by === 1) return n;
+    const props = {
+      ...n.props,
+      latencyMs: p.latencyMs * by,
+      capacityRps: p.capacityRps / by,
+      readCapacity: p.readCapacity / by,
+      writeCapacity: p.writeCapacity / by,
+    };
+    return { ...n, props };
+  });
+  return { ...graph, nodes };
 }
 
 /** Outgoing non-replication edges that carry this request class. */
@@ -86,7 +125,8 @@ function topoSort(graph: Graph, warnings: string[]): string[] {
   return order;
 }
 
-export function buildModel(graph: Graph): Model {
+export function buildModel(input: Graph): Model {
+  const graph = resolveFaults(input);
   const warnings: string[] = [];
   const byId = new Map(graph.nodes.map((n) => [n.id, n]));
   const out = new Map<string, ArchEdge[]>(graph.nodes.map((n) => [n.id, []]));
@@ -103,7 +143,7 @@ export function buildModel(graph: Graph): Model {
   for (const node of graph.nodes) {
     if (node.kind !== "sql" || node.props.role === "replica") continue;
     const replicas = (out.get(node.id) ?? [])
-      .filter((e) => e.kind === "replication")
+      .filter((e) => e.kind === "replication" && !e.cut)
       .map((e) => e.to)
       .sort();
     if (replicas.length === 0) continue;

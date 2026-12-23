@@ -205,8 +205,20 @@
   list-style: none;
 }
 
+.policy {
+  flex-basis: 100%;
+  font-size: 13px;
+}
+
+.policy summary {
+  min-height: 24px;
+  cursor: pointer;
+  color: var(--color-text-secondary);
+}
+
 .edge {
   display: flex;
+  flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 8px;
@@ -494,4 +506,13 @@
     width: 44px;
     height: 44px;
   }
+}
+
+.zones {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 4px 16px;
+  margin: 0;
+  padding: 0;
+  border: 0;
 }

@@ -234,3 +234,101 @@
   overflow: hidden;
   clip: rect(0 0 0 0);
 }
+
+.controls {
+  display: grid;
+  gap: 4px;
+  margin-top: 8px;
+}
+
+.slider,
+.exact {
+  display: grid;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+
+.slider b {
+  color: var(--color-text-primary);
+  font-weight: 600;
+}
+
+.slider input {
+  width: 100%;
+  min-height: 44px;
+  accent-color: var(--color-primary-fill);
+}
+
+.exact input {
+  min-height: 44px;
+  padding: 0 12px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
+.follow {
+  min-height: 44px;
+  padding: 0;
+  border: 0;
+  background: none;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
+.picks {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.picks label {
+  display: grid;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+
+.picks select {
+  min-height: 44px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
+.spans {
+  display: grid;
+  gap: 6px;
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  font-size: 14px;
+}
+
+.spans li {
+  display: grid;
+  grid-template-columns: 1fr auto;
+  column-gap: 8px;
+}
+
+.track {
+  grid-column: 1 / -1;
+  overflow: hidden;
+  height: 8px;
+  border-radius: 4px;
+  background: var(--color-surface-sunken);
+}
+
+.track span {
+  display: block;
+  min-width: 2px;
+  height: 100%;
+  background: var(--color-primary-fill);
+}

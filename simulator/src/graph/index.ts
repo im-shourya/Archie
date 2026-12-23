@@ -7,3 +7,5 @@ export * from "./events";
 export * from "./templates";
 export * from "./diff";
 export * from "./replay";
+export * from "./presets";
+export * from "./faults";

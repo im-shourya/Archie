@@ -137,6 +137,10 @@ const OP_FIELDS: Record<Op["type"], readonly (keyof WireOp)[]> = {
   setWorkload: ["rps", "readRatio", "peakMultiplier"],
   fail: ["id"],
   recover: ["id"],
+  // The AI doesn't set these yet, so the wire op carries none of their settings.
+  updateEdge: ["from", "to"],
+  failZone: [],
+  recoverZone: [],
 };
 
 function compact<T extends object>(obj: T): Partial<T> {

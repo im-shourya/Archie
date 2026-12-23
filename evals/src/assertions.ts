@@ -1,3 +1,4 @@
+import { unsupportedNumbers } from "@archie/ai/llm";
 import { simulate, type ArchEdge, type ArchNode, type Graph, type SimResult } from "@archie/simulator";
 
 /**
@@ -184,8 +185,5 @@ export function checkAll(assertions: readonly Assertion[], o: Outcome): string[]
 
 /** Every number in an answer appears in the context it was given (docs/22 · Answer groundedness). */
 export function grounded(message: string, context: string): boolean {
-  const norm = (s: string) => s.replace(/(\d),(?=\d{3})/g, "$1");
-  const ctx = norm(context);
-  const numbers = norm(message).match(/\d+(?:\.\d+)?/g) ?? [];
-  return numbers.every((n) => ctx.includes(n) || ctx.includes(String(Number(n))));
+  return unsupportedNumbers(message, context).length === 0;
 }

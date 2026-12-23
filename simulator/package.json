@@ -3,11 +3,15 @@
   "version": "0.1.0",
   "private": true,
   "type": "module",
+  "sideEffects": false,
   "description": "Graph model, op engine and simulation engine. Pure TypeScript, no I/O.",
   "exports": {
     ".": "./src/index.ts",
     "./references": "./src/interview/references.ts",
-    "./export": "./src/export/index.ts"
+    "./export": "./src/export/index.ts",
+    "./breaking": "./src/sim/breaking.ts",
+    "./trace": "./src/sim/trace.ts",
+    "./availability": "./src/sim/availability.ts"
   },
   "scripts": {
     "typecheck": "tsc -p ."

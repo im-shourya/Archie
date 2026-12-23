@@ -1,0 +1,59 @@
+.chaos {
+  display: grid;
+  gap: 12px;
+}
+
+.head {
+  composes: head from "../review/review.module.css";
+}
+
+.title {
+  composes: title from "../review/review.module.css";
+}
+
+.hint {
+  composes: meta from "../review/review.module.css";
+}
+
+.group {
+  display: grid;
+  gap: 8px;
+  margin: 0;
+  padding: 12px;
+  border: 1px solid var(--color-border-default);
+  border-radius: 12px;
+}
+
+.group label {
+  display: grid;
+  gap: 2px;
+  font-size: 14px;
+  color: var(--color-text-secondary);
+}
+
+.group select {
+  width: 100%;
+  min-height: 44px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: 12px;
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+}
+
+.button {
+  min-height: 44px;
+  padding: 0 16px;
+  border: 1px solid var(--color-border-strong);
+  border-radius: var(--radius-button);
+  background: var(--color-surface);
+  color: var(--color-text-primary);
+  font: inherit;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: default;
+}

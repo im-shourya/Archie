@@ -14,6 +14,12 @@ import {
   NodePropsSchema,
   SqlRoleSchema,
   TrafficSchema,
+  BreakerSchema,
+  RetriesSchema,
+  TimeoutSchema,
+  ZoneSchema,
+  ZonesSchema,
+  type Zone,
   type ArchEdge,
   type ArchNode,
   type Graph,
@@ -38,6 +44,11 @@ export const PartialPropsSchema = z.strictObject({
   role: z.optional(SqlRoleSchema),
   failover: z.optional(z.boolean()),
   costPerReplica: nullable(propNumber("costPerReplica")),
+  slowFactor: nullable(propNumber("slowFactor")),
+  faultRate: nullable(propNumber("faultRate")),
+  shedAt: nullable(propNumber("shedAt")),
+  availability: nullable(propNumber("availability")),
+  zones: nullable(ZonesSchema),
 });
 
 export const AddNodeSpecSchema = z.strictObject({
@@ -84,6 +95,17 @@ export const OpSchema = z.discriminatedUnion("type", [
   }),
   z.strictObject({ type: z.literal("fail"), id: NodeIdSchema }),
   z.strictObject({ type: z.literal("recover"), id: NodeIdSchema }),
+  z.strictObject({
+    type: z.literal("updateEdge"),
+    from: NodeIdSchema,
+    to: NodeIdSchema,
+    cut: nullable(z.boolean()),
+    timeoutMs: nullable(TimeoutSchema),
+    retries: nullable(RetriesSchema),
+    breaker: nullable(BreakerSchema),
+  }),
+  z.strictObject({ type: z.literal("failZone"), zone: ZoneSchema }),
+  z.strictObject({ type: z.literal("recoverZone"), zone: ZoneSchema }),
 ]);
 
 export type PartialProps = z.infer<typeof PartialPropsSchema>;
@@ -129,6 +151,7 @@ interface Draft {
   nodes: ArchNode[];
   edges: ArchEdge[];
   workload: Graph["workload"];
+  downZones: Zone[];
   changed: Set<string>;
 }
 
@@ -161,6 +184,7 @@ export function applyBatch(graph: Graph, ops: readonly unknown[]): ApplyResult {
     nodes: graph.nodes.map((n) => ({ ...n, props: { ...n.props } })),
     edges: graph.edges.map((e) => ({ ...e })),
     workload: { ...graph.workload },
+    downZones: [...(graph.downZones ?? [])],
     changed: new Set(),
   };
   const errors: OpError[] = [];
@@ -194,6 +218,8 @@ export function applyBatch(graph: Graph, ops: readonly unknown[]): ApplyResult {
       edges: draft.edges,
       workload: draft.workload,
       version: graph.version + 1,
+      // Left out when empty, so a board without zone failures is stored as it always was.
+      ...(draft.downZones.length > 0 ? { downZones: draft.downZones } : {}),
     },
     changedNodeIds: [...draft.changed].filter((id) => liveIds.has(id)),
   };
@@ -260,6 +286,8 @@ function applyOp(draft: Draft, op: Op): void {
       draft.edges = draft.edges.filter((e) => e.id !== edge.id);
       const node = addNode(draft, op.node);
       connect(draft, op.from, node.id, edge.kind, edge.traffic, edge.weight);
+      // The caller's settings stay on the leg that leaves the caller.
+      Object.assign(draft.edges.at(-1)!, pick(edge, ["cut", "timeoutMs", "retries", "breaker"]));
       connect(draft, node.id, op.to, edge.kind, edge.traffic);
       return;
     }
@@ -275,7 +303,38 @@ function applyOp(draft: Draft, op: Op): void {
       draft.changed.add(node.id);
       return;
     }
+    case "updateEdge":
+      updateEdge(draft, op);
+      return;
+    case "failZone":
+    case "recoverZone": {
+      const others = draft.downZones.filter((z) => z !== op.zone);
+      draft.downZones = op.type === "failZone" ? [...others, op.zone] : others;
+      for (const n of draft.nodes) if (n.props.zones?.includes(op.zone)) draft.changed.add(n.id);
+      return;
+    }
   }
+}
+
+function updateEdge(draft: Draft, op: Extract<Op, { type: "updateEdge" }>): void {
+  const edge = requireEdge(draft, op.from, op.to);
+  const { type: _type, from, to, ...patch } = op;
+  const callOnly = [patch.timeoutMs, patch.retries, patch.breaker].some((v) => v !== undefined && v !== null);
+  if (callOnly && edge.kind !== "call") {
+    throw new OpFailure("BAD_EDGE", `timeouts, retries and breakers only apply to calls ("${from}" → "${to}")`, from);
+  }
+  const next: Record<string, unknown> = { ...edge };
+  for (const [key, value] of Object.entries(patch)) {
+    if (value === undefined) continue;
+    if (value === null || value === false) delete next[key];
+    else next[key] = value;
+  }
+  draft.edges = draft.edges.map((e) => (e.id === edge.id ? (next as ArchEdge) : e));
+  draft.changed.add(from).add(to);
+}
+
+function pick<T extends object, K extends keyof T>(from: T, keys: K[]): Partial<T> {
+  return Object.fromEntries(keys.filter((k) => from[k] !== undefined).map((k) => [k, from[k]])) as unknown as Partial<T>;
 }
 
 function addNode(draft: Draft, spec: AddNodeSpec): ArchNode {

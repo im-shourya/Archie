@@ -179,7 +179,7 @@ const RUBRIC = [
     nodeIds: ["cache", "db"],
     unsupported: false,
   },
-  { dimension: "data-modelling", score: 3, evidence: "", nodeIds: [], unsupported: true },
+  { dimension: "data-modelling", score: null, evidence: "", nodeIds: [], unsupported: true },
   {
     dimension: "trade-offs",
     score: 3,
@@ -247,8 +247,9 @@ test("Finish → scorecard: checks, five rubric rows, overall, saved across relo
   const card = page.getByTestId("scorecard");
   await expect(card.getByTestId("overall")).toContainText("3.8");
   await expect(card).toContainText("6 of 6 SLOs passed");
-  await expect(card.getByRole("meter")).toHaveCount(5);
-  await expect(card.getByTestId("rubric-data-modelling")).toContainText("not enough evidence");
+  await expect(card.getByRole("meter")).toHaveCount(4);
+  await expect(card).toContainText("Average of the 4 assessed areas");
+  await expect(card.getByTestId("rubric-data-modelling")).toContainText("Not assessed");
   await expect(card.getByRole("heading", { name: /Scorecard/ })).toBeFocused();
   expect(calls).toHaveLength(1);
 

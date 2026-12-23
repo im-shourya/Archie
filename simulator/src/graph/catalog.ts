@@ -181,10 +181,18 @@ export function effectiveProps(node: Pick<ArchNode, "kind" | "props">) {
     role: node.props.role,
     failover: node.props.failover ?? false,
     costPerReplica: node.props.costPerReplica ?? entry.costPerReplica,
+    slowFactor: node.props.slowFactor ?? 1,
+    faultRate: node.props.faultRate ?? 0,
+    // No default: unset means the component never sheds, and availability has per-kind estimates.
+    shedAt: node.props.shedAt,
+    availability: node.props.availability,
   };
 }
 
+/** Accepted on every kind but the client. Kept out of allowedProps, which feeds the AI prompt. */
+const FAULT_PROPS = ["slowFactor", "faultRate", "shedAt", "availability", "zones"];
+
 export function disallowedProps(kind: NodeKind, props: object): string[] {
-  const allowed = new Set<string>(CATALOG[kind].allowedProps);
+  const allowed = new Set<string>([...CATALOG[kind].allowedProps, ...(kind === "client" ? [] : FAULT_PROPS)]);
   return Object.keys(props).filter((key) => !allowed.has(key));
 }

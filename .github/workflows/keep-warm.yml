@@ -1,4 +1,4 @@
-# Keep the free Render instance awake while the challenge is judged (docs/25 · Cold starts).
+# Keep the free Render instance awake while the challenge is judged.
 # Free instances sleep after 15 minutes idle. GitHub may run this late, so it reduces cold starts
 # rather than removing them. Set the repository variable ARCHIE_URL. Delete this file after judging.
 name: Keep warm
@@ -16,4 +16,10 @@ jobs:
     runs-on: ubuntu-latest
     timeout-minutes: 3
     steps:
-      - run: curl -fsS --max-time 120 "${{ vars.ARCHIE_URL }}/api/health" -o /dev/null
+      # Passed through env and trimmed: a stray space in the variable made every run fail.
+      - env:
+          ARCHIE_URL: ${{ vars.ARCHIE_URL }}
+        run: |
+          url="$(echo "$ARCHIE_URL" | xargs)"
+          if [ -z "$url" ]; then exit 0; fi
+          curl -fsS --max-time 120 "$url/api/health" -o /dev/null

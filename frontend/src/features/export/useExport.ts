@@ -4,9 +4,9 @@ import { useReactFlow } from "@xyflow/react";
 import type { Box } from "@archie/simulator/export";
 import { NODE_HEIGHT, NODE_WIDTH } from "../board/layout";
 import { useBoardStore } from "../store/board.store";
-export type ExportKind = "json" | "mermaid" | "doc" | "svg" | "png";
+export type ExportKind = "json" | "mermaid" | "doc" | "svg" | "png" | "compose";
 
-export const EXPORT_KINDS: ExportKind[] = ["json", "mermaid", "doc", "svg", "png"];
+export const EXPORT_KINDS: ExportKind[] = ["json", "mermaid", "doc", "svg", "png", "compose"];
 
 export const EXPORT_LABEL: Record<ExportKind, string> = {
   json: "JSON (re-importable)",
@@ -14,6 +14,7 @@ export const EXPORT_LABEL: Record<ExportKind, string> = {
   doc: "Design doc (Markdown)",
   svg: "Image (SVG)",
   png: "Image (PNG)",
+  compose: "Docker Compose lab",
 };
 
 /** Runs an export with the canvas's current layout; the export code itself loads on first use. */
@@ -33,7 +34,8 @@ export function useExport() {
       await exportBoard(kind, board, layout);
     } catch (err) {
       console.error(err);
-      notify("That export didn’t work in this browser. Try JSON.", false);
+      const why = err instanceof Error && err.name === "LabError" ? err.message : "That export didn’t work in this browser. Try JSON.";
+      notify(why, false);
     }
   };
 }

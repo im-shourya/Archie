@@ -6,7 +6,7 @@ export function changedNodeIds(prev: Graph, next: Graph): string[] {
   const edgeKey = (g: Graph, id: string) =>
     g.edges
       .filter((e) => e.from === id || e.to === id)
-      .map((e) => e.id)
+      .map((e) => JSON.stringify(e))
       .sort()
       .join("|");
   return next.nodes

@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useId, useRef, useState, type ReactNode } from "react";
+import { Fragment, useEffect, useId, useRef, useState, type ReactNode } from "react";
 import { DotsThree } from "@phosphor-icons/react/dist/ssr";
 import styles from "./board.module.css";
 
@@ -13,6 +13,10 @@ import styles from "./board.module.css";
 export interface MenuItem {
   label: string;
   icon?: ReactNode;
+  /** A second, smaller line. It describes the item and stays out of its name. */
+  detail?: string;
+  /** Items sharing a group sit under one heading; keep them together. */
+  group?: string;
   onSelect(): void;
 }
 
@@ -115,21 +119,39 @@ export function OverflowMenu({
             }
           }}
         >
-          {items.map((item) => (
-            <li key={item.label} role="none">
-              <button
-                type="button"
-                role="menuitem"
-                className={styles.menuItem}
-                onClick={() => {
-                  close(false);
-                  item.onSelect();
-                }}
-              >
-                {item.icon}
-                {item.label}
-              </button>
-            </li>
+          {items.map((item, n) => (
+            <Fragment key={item.label}>
+              {item.group && item.group !== items[n - 1]?.group && (
+                <li role="separator" aria-label={item.group} className={styles.menuGroup}>
+                  {item.group}
+                </li>
+              )}
+              <li role="none">
+                <button
+                  type="button"
+                  role="menuitem"
+                  className={styles.menuItem}
+                  aria-label={item.detail ? item.label : undefined}
+                  aria-describedby={item.detail ? `${id}-${n}` : undefined}
+                  onClick={() => {
+                    close(false);
+                    item.onSelect();
+                  }}
+                >
+                  {item.icon}
+                  {item.detail ? (
+                    <span>
+                      {item.label}
+                      <span id={`${id}-${n}`} className={styles.menuDetail}>
+                        {item.detail}
+                      </span>
+                    </span>
+                  ) : (
+                    item.label
+                  )}
+                </button>
+              </li>
+            </Fragment>
           ))}
         </ul>
       )}

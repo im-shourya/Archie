@@ -76,8 +76,6 @@ function errorMessage(status: number, code: string | undefined, message: string 
   switch (code) {
     case "RATE_LIMITED":
       return `Too many requests. Try again in ${retryAfter ?? "a few"} seconds.`;
-    case "DAILY_CAP_REACHED":
-      return "The AI's daily limit is used up. Local commands still work.";
     case "ACCESS_CODE_REQUIRED":
       return "This demo needs an access code for AI commands.";
     case "LLM_REFUSED":

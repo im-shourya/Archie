@@ -10,6 +10,7 @@ import { AppError } from "../errors";
  */
 
 export const DEFAULT_DAILY_CAP = 500;
+export const DEFAULT_VISITOR_DAILY_CAP = 25;
 const MAX_TRACKED_CLIENTS = 10_000;
 
 /** Raw IPs are never stored or logged: only a salted hash is used as the bucket key. */
@@ -86,6 +87,15 @@ export class TokenBuckets {
   }
 }
 
+/** A call limit from the environment; unset, empty or unreadable means the default. */
+function envLimit(name: string, fallback: number): number {
+  const raw = process.env[name];
+  const n = Number(raw);
+  return raw && Number.isFinite(n) && n >= 0 ? n : fallback;
+}
+
+const utcDay = (ms: number) => new Date(ms).toISOString().slice(0, 10);
+
 /** Global AI calls per UTC day (ARCHIE_DAILY_CAP, default 500). */
 export class DailyCap {
   private day = "";
@@ -94,13 +104,12 @@ export class DailyCap {
   constructor(private readonly now: () => number = Date.now) {}
 
   limit(): number {
-    const n = Number(process.env.ARCHIE_DAILY_CAP);
-    return Number.isFinite(n) && n >= 0 && process.env.ARCHIE_DAILY_CAP !== "" ? n : DEFAULT_DAILY_CAP;
+    return envLimit("ARCHIE_DAILY_CAP", DEFAULT_DAILY_CAP);
   }
 
   /** Count one call. False when today's cap is already used up. */
   take(): boolean {
-    const today = new Date(this.now()).toISOString().slice(0, 10);
+    const today = utcDay(this.now());
     if (today !== this.day) {
       this.day = today;
       this.count = 0;
@@ -116,9 +125,40 @@ export class DailyCap {
   }
 }
 
+/** AI calls per visitor per UTC day (ARCHIE_VISITOR_DAILY_CAP, default 25). */
+export class VisitorCap {
+  private day = "";
+  private readonly counts = new Map<string, number>();
+
+  constructor(private readonly now: () => number = () => Date.now()) {}
+
+  full(key: string): boolean {
+    const today = utcDay(this.now());
+    if (today !== this.day) {
+      this.day = today;
+      this.counts.clear();
+    }
+    return (this.counts.get(key) ?? 0) >= envLimit("ARCHIE_VISITOR_DAILY_CAP", DEFAULT_VISITOR_DAILY_CAP);
+  }
+
+  count(key: string): void {
+    const n = (this.counts.get(key) ?? 0) + 1;
+    // Bounded memory, least recently counted goes first.
+    this.counts.delete(key);
+    this.counts.set(key, n);
+    if (this.counts.size > MAX_TRACKED_CLIENTS) this.counts.delete(this.counts.keys().next().value!);
+  }
+
+  clear(): void {
+    this.day = "";
+    this.counts.clear();
+  }
+}
+
 const limiters: { clear(): void }[] = [];
 const dailyCap = new DailyCap();
-limiters.push(dailyCap);
+const visitorCap = new VisitorCap();
+limiters.push(dailyCap, visitorCap);
 
 export function tooMany(retryMs: number): AppError {
   return new AppError("RATE_LIMITED", "Too many requests. Try again shortly.", {
@@ -126,7 +166,7 @@ export function tooMany(retryMs: number): AppError {
   });
 }
 
-/** Per-IP limit for one route, then the shared daily cap. */
+/** Per-IP, per-minute limit for one route. */
 export function rateLimit(perMinute: number) {
   const buckets = new TokenBuckets(perMinute, 60_000);
   limiters.push(buckets);
@@ -136,12 +176,27 @@ export function rateLimit(perMinute: number) {
       c.header("Retry-After", String(Math.max(1, Math.ceil(wait / 1000))));
       throw tooMany(wait);
     }
-    if (!dailyCap.take()) {
-      throw new AppError("DAILY_CAP_REACHED", "The AI's daily limit is used up. Local commands still work.");
-    }
     await next();
   });
 }
+
+/**
+ * The daily quotas. Mounted after validation so a bad request costs nothing. The visitor is checked
+ * first, so a blocked visitor uses none of the shared quota.
+ */
+export const dailyLimit = createMiddleware(async (c, next) => {
+  // Without an address every caller would share one allowance, so only the global cap applies.
+  const known = clientIp((name) => c.req.header(name)) !== "unknown";
+  const key = known ? clientKey(c) : null;
+  if (key && visitorCap.full(key)) {
+    throw new AppError("DAILY_CAP_REACHED", "You've used today's AI calls. Local commands still work.");
+  }
+  if (!dailyCap.take()) {
+    throw new AppError("DAILY_CAP_REACHED", "The AI's daily limit is used up. Local commands still work.");
+  }
+  if (key) visitorCap.count(key);
+  await next();
+});
 
 /** Test-only: reset every limiter's state. */
 export function resetRateLimits(): void {

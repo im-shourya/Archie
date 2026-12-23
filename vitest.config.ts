@@ -1,6 +1,8 @@
 import { defineConfig } from "vitest/config";
 
 export default defineConfig({
+  // Next wants jsx "preserve"; the one test that imports a component needs it compiled.
+  oxc: { jsx: { runtime: "automatic" } },
   test: {
     include: [
       "{simulator,ai,database,backend,evals}/src/**/*.test.ts",

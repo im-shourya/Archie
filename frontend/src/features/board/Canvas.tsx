@@ -1,8 +1,9 @@
 "use client";
 
 import { useEffect, useMemo, useRef } from "react";
-import { Background, Controls, MarkerType, ReactFlow, useEdgesState, useNodesState } from "@xyflow/react";
+import { Background, ControlButton, Controls, MarkerType, ReactFlow, useEdgesState, useNodesState } from "@xyflow/react";
 import "@xyflow/react/dist/style.css";
+import { Pause, Play } from "@phosphor-icons/react/dist/ssr";
 import type { Graph, SimResult, Spof } from "@archie/simulator";
 import { opMessage } from "@/lib/format";
 import { useTheme } from "@/lib/useTheme";
@@ -14,6 +15,7 @@ import { useFit } from "./useFit";
 import styles from "./board.module.css";
 import { calloutBelow } from "./layout";
 import { useLayout } from "./useLayout";
+import { usePrefersReducedMotion } from "./usePrefersReducedMotion";
 
 const nodeTypes = { arch: ArchNodeCard };
 const edgeTypes = { traffic: TrafficEdge };
@@ -33,6 +35,7 @@ function toEdges(graph: Graph, sim: SimResult, editable: boolean): TrafficFlowEd
       errorRps: sim.edges[e.id]?.errorRps ?? 0,
       kind: e.kind,
       traffic: e.traffic,
+      cut: e.cut ?? false,
       fromLabel: label(e.from),
       toLabel: label(e.to),
       editable,
@@ -176,8 +179,24 @@ export function Canvas({
       aria-label="Architecture canvas"
     >
       <Background gap={24} size={1} />
-      <Controls showInteractive={false} position="top-left" orientation="horizontal" onFitView={() => void fit()} />
+      <Controls showInteractive={false} position="top-left" orientation="horizontal" onFitView={() => void fit()}>
+        <TrafficButton />
+      </Controls>
     </ReactFlow>
     </div>
+  );
+}
+
+/** Stops the moving dots. Not shown under reduced motion, where there are none. */
+function TrafficButton() {
+  const paused = useBoardStore((s) => s.paused);
+  const toggle = useBoardStore((s) => s.togglePaused);
+  if (usePrefersReducedMotion()) return null;
+  const label = paused ? "Resume traffic" : "Pause traffic";
+  const Icon = paused ? Play : Pause;
+  return (
+    <ControlButton onClick={toggle} aria-label={label} title={label}>
+      <Icon aria-hidden />
+    </ControlButton>
   );
 }

@@ -24,6 +24,7 @@ import {
   type HarnessErrorCode,
   type RunOptions,
 } from "./structured";
+import { CATALOG_FACTS, unsupportedNumbers } from "./numbers";
 
 /**
  * /api/review (FR-054, docs/34 Step 5). Rule findings (deterministic, from the simulator) always
@@ -71,7 +72,7 @@ const DEGRADE: ReadonlySet<HarnessErrorCode> = new Set([
 const ms = (start: number) => Math.round((performance.now() - start) * 10) / 10;
 
 /** AI findings → validated findings: real node ids, bounded text, fixes that pass validateBatch. */
-export function validateAiFindings(wire: ReviewWire["findings"], graph: Graph): Finding[] {
+export function validateAiFindings(wire: ReviewWire["findings"], graph: Graph, source?: string): Finding[] {
   const ids = new Set(graph.nodes.map((n) => n.id));
   const out: Finding[] = [];
   for (const [i, f] of wire.entries()) {
@@ -79,6 +80,8 @@ export function validateAiFindings(wire: ReviewWire["findings"], graph: Graph): 
     const title = f.title.trim().slice(0, 80);
     const detail = f.detail.trim().replace(/\s+/g, " ").slice(0, 300);
     if (nodeIds.length === 0 || !title || !detail) continue;
+    // A finding that quotes a measurement we never gave the model is not worth showing.
+    if (source !== undefined && unsupportedNumbers(`${title}. ${detail} ${f.fix?.summary ?? ""}`, source, true).length > 0) continue;
     let fix: Finding["fix"] = null;
     if (f.fix && f.fix.ops.length > 0) {
       const ops = toOps(f.fix.ops);
@@ -146,7 +149,7 @@ export async function runReview(input: unknown, options: RunOptions = {}): Promi
     const { data } = await session.call([{ role: "user", text: userMessage }]);
     const { llmMs, model } = session.stats();
     return {
-      findings: mergeFindings(rules, validateAiFindings(data.findings, graph)),
+      findings: mergeFindings(rules, validateAiFindings(data.findings, graph, `${userMessage}\n${CATALOG_FACTS}`)),
       aiAvailable: true,
       model,
       timings: { contextMs, llmMs, totalMs: ms(t0) },

@@ -54,3 +54,21 @@ test("with motion allowed, particles do run (control)", async ({ browser }) => {
   expect(await page.locator(".react-flow__edges animateMotion").count()).toBeGreaterThan(0);
   await context.close();
 });
+
+test("Pause traffic stops the particles until resumed", async ({ browser }) => {
+  const context = await browser.newContext({ reducedMotion: "no-preference" });
+  const page = await context.newPage();
+  await openThreeTier(page);
+  const particles = page.locator(".react-flow__edges animateMotion");
+  await expect(particles.first()).toBeAttached();
+  await page.getByRole("button", { name: "Pause traffic" }).click();
+  await expect(particles).toHaveCount(0);
+  await page.getByRole("button", { name: "Resume traffic" }).click();
+  await expect(particles.first()).toBeAttached();
+  await context.close();
+});
+
+test("no Pause traffic button under reduced motion", async ({ page }) => {
+  await openThreeTier(page);
+  await expect(page.getByRole("button", { name: "Pause traffic" })).toHaveCount(0);
+});

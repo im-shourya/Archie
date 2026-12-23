@@ -123,3 +123,20 @@ describe("mergeFindings", () => {
     expect(mergeFindings([], many)).toHaveLength(6);
   });
 });
+
+describe("hot NoSQL fix", () => {
+  const fixFor = (readRatio: number) => {
+    const g = apply(emptyGraph(), [
+      { type: "addNode", id: "client", kind: "client", label: "Users" },
+      { type: "addNode", id: "db", kind: "nosql", label: "DB", props: { capacityRps: 1_000 } },
+      { type: "connect", from: "client", to: "db" },
+      { type: "setWorkload", rps: 3_000, readRatio, peakMultiplier: 1 },
+    ]);
+    return ruleFindings(g).find((f) => f.id === "rule:hot:db")!.fix;
+  };
+
+  it("adds copies when reads are the load, shards when writes are", () => {
+    expect(fixFor(0.95)?.ops[0]).toMatchObject({ type: "replicate" });
+    expect(fixFor(0.5)?.ops[0]).toMatchObject({ type: "updateNode", props: { shards: expect.any(Number) } });
+  });
+});

@@ -4,7 +4,7 @@ info:
   version: 1.0.0
   description: |
     AI endpoints for Archie. Stateless: the client always sends the current graph.
-    Readable docs: docs/16-api.md. Errors and retries: docs/15-ai-retry-recovery.md.
+    The routes are in backend/src/routes; errors and retries are handled in ai/src/llm.
 servers:
   - url: /api
 security:
@@ -148,7 +148,7 @@ components:
       type: apiKey
       in: header
       name: X-Archie-Code
-      description: Only enforced when ARCHIE_ACCESS_CODE is set (docs/18-authentication.md)
+      description: Only enforced when ARCHIE_ACCESS_CODE is set
   headers:
     RequestId:
       schema: { type: string, format: uuid }
@@ -265,8 +265,8 @@ components:
             required: [dimension, score, evidence]
             properties:
               dimension: { type: string, enum: [scalability, availability, data-modelling, trade-offs, communication] }
-              score: { type: integer, minimum: 1, maximum: 5 }
+              score: { type: [integer, "null"], minimum: 1, maximum: 5 }
               evidence: { type: string }
               nodeIds: { type: array, items: { type: string } }
-        overall: { type: number, minimum: 1, maximum: 5 }
+        overall: { type: [number, "null"], minimum: 1, maximum: 5 }
         summary: { type: string }

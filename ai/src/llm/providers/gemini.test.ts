@@ -52,7 +52,7 @@ describe("gemini provider", () => {
     expect(config.responseMimeType).toBe("application/json");
     expect(config.responseJsonSchema).toBe(WIRE_JSON_SCHEMA);
     expect(config.maxOutputTokens).toBe(GEMINI_MAX_TOKENS);
-    expect(config.thinkingConfig).toEqual({ thinkingBudget: 0 }); // default model is gemini-2.5-flash
+    expect(config).not.toHaveProperty("thinkingConfig"); // default model is Lite, minimal by default
     expect(config.abortSignal).toBeInstanceOf(AbortSignal);
   });
 
@@ -105,7 +105,6 @@ describe("gemini provider", () => {
   });
 
   it("picks thinking per model generation", () => {
-    expect(thinkingFor("gemini-2.5-flash")).toEqual({ thinkingBudget: 0 });
     expect(thinkingFor("gemini-3.8-flash")).toEqual({ thinkingLevel: "LOW" });
     expect(thinkingFor("gemini-3.6-flash")).toEqual({ thinkingLevel: "MINIMAL" });
     expect(thinkingFor("gemini-3.5-flash-lite")).toBeUndefined();
@@ -165,17 +164,17 @@ describe("provider selection", () => {
   it("ARCHIE_MODEL pins the primary model and getProvider caches the chain", () => {
     vi.stubEnv("ARCHIE_PROVIDER", "gemini");
     vi.stubEnv("GEMINI_API_KEY", "g-test");
-    vi.stubEnv("ARCHIE_MODEL", "gemini-3.5-flash");
+    vi.stubEnv("ARCHIE_MODEL", "gemini-3.6-flash");
     const p = getProvider();
-    expect(p).toMatchObject({ name: "gemini", model: "gemini-3.5-flash" });
+    expect(p).toMatchObject({ name: "gemini", model: "gemini-3.6-flash" });
     expect(getProvider()).toBe(p);
   });
 
   it("Gemini uses a model ladder (per-model free quotas), overridable with GEMINI_MODELS", () => {
     vi.stubEnv("GEMINI_MODELS", "");
-    expect(modelLadder("gemini")).toEqual(["gemini-2.5-flash", "gemini-3.5-flash-lite", "gemini-3.5-flash", "gemini-3.8-flash"]);
-    vi.stubEnv("GEMINI_MODELS", "gemini-3.5-flash, gemini-2.5-flash");
-    expect(modelLadder("gemini")).toEqual(["gemini-3.5-flash", "gemini-2.5-flash"]);
+    expect(modelLadder("gemini")).toEqual(["gemini-3.5-flash-lite", "gemini-3.6-flash", "gemini-3.8-flash"]);
+    vi.stubEnv("GEMINI_MODELS", "gemini-3.8-flash, gemini-3.6-flash");
+    expect(modelLadder("gemini")).toEqual(["gemini-3.8-flash", "gemini-3.6-flash"]);
     expect(modelLadder("gemini", "pinned")).toEqual(["pinned"]);
     expect(modelLadder("groq")).toEqual(["openai/gpt-oss-120b"]);
   });

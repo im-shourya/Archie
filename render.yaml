@@ -1,4 +1,4 @@
-# Render Blueprint (docs/25 · Render, ADR-018): Archie as one long-running Docker container.
+# Render Blueprint (docs/04-operations.md): Archie as one long-running Docker container.
 # Dashboard → Blueprints → New Blueprint Instance → this repo. Secrets (sync: false) are entered
 # in the dashboard and never committed.
 services:
@@ -8,7 +8,7 @@ services:
     plan: free
     region: singapore
     branch: main
-    autoDeploy: true
+    autoDeployTrigger: checksPass
     dockerfilePath: ./Dockerfile
     dockerContext: .
     healthCheckPath: /api/health
@@ -21,11 +21,14 @@ services:
       # Canonical URL (a Docker build arg too: Next inlines it), e.g. https://archie.onrender.com
       - key: NEXT_PUBLIC_SITE_URL
         sync: false
-      # The header Render's proxy sets for the client address (docs/25 · Client IP).
+      # The header Render's proxy sets for the client address.
       - key: ARCHIE_CLIENT_IP_HEADER
         sync: false
+      # Sized to the free tiers: 3 Gemini models at 19 a day plus about 27 Groq calls (an estimate).
       - key: ARCHIE_DAILY_CAP
-        value: "300"
+        value: "85"
+      - key: ARCHIE_VISITOR_DAILY_CAP
+        value: "25"
       - key: ARCHIE_IP_SALT
         generateValue: true
       - key: ARCHIE_LOG_LEVEL

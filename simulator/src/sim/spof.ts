@@ -1,7 +1,7 @@
 import type { ArchNode, Graph } from "../graph";
-import { buildModel } from "./model";
-import { propagate } from "./propagate";
-import { reliability } from "./reliability";
+import type { Propagation } from "./propagate";
+import type { Reliability } from "./reliability";
+import { solve } from "./solve";
 
 /**
  * SPOF scan (FR-027, docs/11, docs/34 Step 1). A single failure is losing **one instance**, as in
@@ -35,17 +35,12 @@ export interface SpofScan {
  * same function, so the scan and the metrics panel always agree.
  */
 export function successRate(graph: Graph): number {
-  const model = buildModel(graph);
-  const prop = propagate(model);
-  return successFrom(graph, prop, reliability(model, prop));
+  const { prop, rel } = solve(graph);
+  return successFrom(graph, prop, rel);
 }
 
 /** The success formula itself, shared with simulate() (which has prop/rel already). */
-export function successFrom(
-  graph: Graph,
-  prop: ReturnType<typeof propagate>,
-  rel: ReturnType<typeof reliability>,
-): number {
+export function successFrom(graph: Graph, prop: Propagation, rel: Reliability): number {
   const clients = graph.nodes.filter((n) => n.kind === "client" && n.status === "up");
   const total = prop.injected.read + prop.injected.write;
   if (clients.length === 0 || total <= 0) return 1;

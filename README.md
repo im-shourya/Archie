@@ -35,11 +35,15 @@ Archie is a system-design board you talk to. You describe changes out loud ("fiv
 - **Failure injection and blast radius.** *"Kill Redis"* shows success falling from 96.3% to 54.5% and which components became hot.
 - **Edit by hand, no AI needed.** **Add ▾** puts any component type on the board, and *"add a Redis cache"* or *"add an orders service"* by voice does the same locally, in under a millisecond. The new component opens in the Inspector, where you can **Connect** it (direction, component, reads or writes). On the canvas, drag from one component's handle to another to connect them, and select a connection to remove it (× or Delete). Everything can be undone.
 - **An Inspector for every component.** Select a node (click, or Tab + Enter) to edit its label, replicas, shards, hit rate, capacity, latency, role and failover, fail or recover it, connect it, and disconnect its edges. Every edit goes through the same validated operations as voice, so bad values show the exact limit and Undo always works.
-- **Interview practice.** Pick one of six problems (URL shortener to video streaming). The requirements set the load, and a live checklist shows which SLOs your design meets at peak: success rate, read and write p99, headroom, surviving any single failure, and cost. Every pass or fail is computed by the simulator. An interviewer asks one question at a time, aimed at your weakest point and grounded in your board (read aloud if you like). **Finish** gives a scorecard: the computed checks plus a five-part rubric where every score cites evidence.
+- **Interview practice.** Pick one of six problems (URL shortener to video streaming). The requirements set the load, and a live checklist shows which SLOs your design meets at peak: success rate, read and write p99, headroom, surviving any single failure, and cost. Every pass or fail is computed by the simulator. An interviewer asks one question at a time, aimed at your weakest point and grounded in your board (read aloud if you like). **Finish** gives a scorecard: the computed checks plus a five-part rubric where every score cites evidence, and an area without any is marked not assessed.
 - **Design review and single points of failure.** Every board shows which components can't survive losing one instance. **Review** lists ranked findings, each with a fix the simulator has proven clears it, plus AI findings when the model is available. Apply a fix in one click, then undo it if you change your mind.
 - **Works on phones, by keyboard and without Wispr Flow.** Under 768 px the panel becomes a bottom sheet that peeks with the bottleneck, and graphs lay out top to bottom so labels stay legible. Every action is keyboard-reachable, with visible focus. Browsers with the Web Speech API get a mic button as a fallback for Wispr Flow.
 - **Share, export and replay.** **Share** copies a link that opens a read-only copy with the live simulation; the design travels in the link's `#` fragment, which browsers never send to the server, and **Duplicate** saves an editable copy. **Export** downloads JSON (re-importable with **Open file** on the home page), a Mermaid diagram, a Markdown design doc with the simulator's numbers and the review findings, or an SVG/PNG image. **Replay** steps through a session's changes, undo included.
 - **Boards in your browser.** Templates (three-tier, URL shortener, chat), undo/redo, change history, automatic layout, light and dark themes. Boards are saved in IndexedDB and never leave your browser unless you share or export them.
+- **Chaos and zones.** The **Chaos** panel and commands slow a component down, make it fail part of its requests, cut a connection or lose a whole zone, and show the blast radius against the healthy board.
+- **How far it goes.** The metrics show the request rate the design holds before success drops below 99%, the path of one slow request step by step, and an estimate of availability and downtime per month.
+- **Resilience settings.** Components can shed load; each call can have a timeout, retries and a circuit breaker, so retry storms and fallbacks show up in the numbers. Breakers are shown open, not opening and closing over time.
+- **A Docker Compose lab.** **Export → Docker Compose lab** writes one file with real Postgres, Redis and RabbitMQ, small stand-ins for your services, Toxiproxy for slow and cut links, and a k6 load test. You run it; Archie only generates it (Docker Compose 2.23.1 or newer).
 - **A public eval report.** [`/evals`](docs/01-evaluation.md) renders the committed results: accuracy per category on the held-out test split, false actions, cases with no answer from any free-tier provider, and latency percentiles for every tier.
 
 ![The Chat tab: a question, an answer citing the simulator, and "do what you suggested" sharding Postgres because Archie remembers the conversation; the board shows cylinders for databases, a pipe for Kafka and product logos](docs/assets/board-chat.png)
@@ -91,10 +95,10 @@ Measured with the scripts in this repository (`npm run bench:fast`, `npm run ben
 | Held-out test split, run 1 (before the fix) | 91.2% (31/34) · 1 false action: "connect the workers to the database" picked one of two databases. That led to a guard in code that asks instead (G-13); part of run 2's gain is run-to-run variance ([notes](evals/notes.md)) | — |
 | AI command understanding, dev split of the 92-case dataset (58 cases, 2026-10-04) | 48/48 answered cases correct · **0 false actions** · 10 got no answer: every free-tier model timed out, before the fallback fix | Phase 7: test split ≥ 90%, run once at the end |
 | Fast path alone on all 92 cases (no AI) | handles 8, all correct (precision 100%); abstains on the rest | precision 100% |
-| Unit, property and contract tests | 612 passing | — |
-| End-to-end tests (desktop + mobile Chromium) | 260 passing (AI responses mocked) | — |
+| Unit, property and contract tests | `npm test`, run in CI | — |
+| End-to-end tests (desktop + mobile Chromium) | `npm run test:e2e`, AI responses mocked | — |
 | Accessibility: axe, WCAG 2.2 A/AA, 15 states × light/dark × desktop/phone, plus `/design` | **0 serious or critical** violations; keyboard-only journey passes | 0 |
-| Board route initial JS, gzipped (`npm run bundle:size`) | 266.9 KB, with interview, review and export code loaded on demand | < 300 KB, enforced in CI |
+| Board route initial JS, gzipped (`npm run bundle:size`) | 299.1 KB, with interview, review and export code loaded on demand | < 300 KB, enforced in CI |
 
 ![The /evals page: 97.1% task accuracy on the 34 held-out cases, 0% false actions, warm AI P50 2.39 s, and passes per category for dev and test](docs/assets/evals.png)
 
@@ -147,7 +151,7 @@ database/    IndexedDB repository (boards, events, chat log) and share-link code
 evals/       eval runner, cases, fixtures, benchmarks and results
 specs/       JSON Schemas, OpenAPI and fixtures (machine-readable contracts)
 tests/       contract and end-to-end tests
-docs/        product and engineering documentation (start with 00-overview)
+docs/        product and engineering documentation (evaluation, latency, operations, legal)
 ```
 
 ## Getting started
@@ -163,7 +167,7 @@ npm run dev
 
 Open <http://localhost:3000>, pick **Open the 50k rps demo**, and try saying *"Shard Postgres into two."*
 
-Local commands and the simulator need no environment variables. AI commands (anything the fast path doesn't understand) need a free `GEMINI_API_KEY` from [Google AI Studio](https://aistudio.google.com/apikey) in `.env.local`, plus an optional free `GROQ_API_KEY` from [Groq](https://console.groq.com/keys) as the fallback. Keys are server-only and never sent to the browser. Per-provider quota guards keep usage under the free tiers: when both are full, the API answers 429 rather than failing upstream. To use Claude instead, set `ANTHROPIC_API_KEY` and `ARCHIE_PROVIDER=anthropic`. Note that Google may use prompts sent on its free tier to improve its products. [`.env.example`](.env.example) lists the optional ones: `ARCHIE_PROVIDER`, `ARCHIE_FALLBACK`, `ARCHIE_MODEL`, the quota overrides (`GEMINI_RPM`, `GROQ_TPM`, …), `ARCHIE_DAILY_CAP`, `ARCHIE_ACCESS_CODE`, `ARCHIE_IP_SALT`, `NEXT_PUBLIC_SITE_URL` and, behind a host's proxy, `ARCHIE_CLIENT_IP_HEADER`.
+Local commands and the simulator need no environment variables. AI commands (anything the fast path doesn't understand) need a free `GEMINI_API_KEY` from [Google AI Studio](https://aistudio.google.com/apikey) in `.env.local`, plus an optional free `GROQ_API_KEY` from [Groq](https://console.groq.com/keys) as the fallback. Keys are server-only and never sent to the browser. Per-provider quota guards keep usage under the free tiers: when both are full, the API answers 429 rather than failing upstream. To use Claude instead, set `ANTHROPIC_API_KEY` and `ARCHIE_PROVIDER=anthropic`. Note that Google may use prompts sent on its free tier to improve its products. [`.env.example`](.env.example) lists the optional ones: `ARCHIE_PROVIDER`, `ARCHIE_FALLBACK`, `ARCHIE_MODEL`, the quota overrides (`GEMINI_RPM`, `GROQ_TPM`, …), `ARCHIE_DAILY_CAP`, `ARCHIE_VISITOR_DAILY_CAP`, `ARCHIE_ACCESS_CODE`, `ARCHIE_IP_SALT`, `NEXT_PUBLIC_SITE_URL` and, behind a host's proxy, `ARCHIE_CLIENT_IP_HEADER`.
 
 ### Run with Docker
 
@@ -183,7 +187,7 @@ One container is the production setup: the AI quota guards and rate limits live 
 | `npm test` | Unit, property and contract tests (Vitest) |
 | `npm run test:e2e` | End-to-end tests (run `npx playwright install chromium` once first) |
 | `npm run bench:fast` · `npm run bench:sim` | Latency benchmarks, written to `evals/results/` |
-| `npm run bundle:size` | Gzipped initial JS of the board route, after `npm run build` (CI fails above 320 KB) |
+| `npm run bundle:size` | Gzipped initial JS of the board route, after `npm run build` (CI fails above 300 KB) |
 | `docker compose up --build` | Production image on <http://localhost:3000> |
 | `npx tsx scripts/screenshots.ts --base <url> [--readme]` | Visual QA screenshots at 360/768/1280/1440 px in light and dark; `--readme` refreshes `docs/assets` |
 | `npm run eval` | Command-understanding eval against the real model (needs `GEMINI_API_KEY`; `GROQ_API_KEY` adds the fallback; paces itself to the free quotas); `-- --fastpath-only` for the no-AI baseline, `-- --split test` for the held-out split, `-- --show` to print failing results |
