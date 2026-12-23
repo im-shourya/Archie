@@ -2,7 +2,6 @@ import fc from "fast-check";
 import { describe, expect, it } from "vitest";
 import { applyBatch, emptyGraph, type Graph, type Op } from "../graph";
 import { simulate } from "./simulate";
-import { successRate } from "./spof";
 
 function build(ops: Op[], rps = 100): Graph {
   const r = applyBatch(emptyGraph(), [
@@ -54,9 +53,12 @@ describe("retries", () => {
     expect(simulate(graph).nodes.c!.lambdaRead).toBeCloseTo(2700, 3);
   });
 
-  it("can storm: retries make an overloaded service worse", () => {
-    const props = { capacityRps: 100 };
-    expect(successRate(one(props, { retries: 3 }, 120))).toBeLessThan(successRate(one(props, {}, 120)));
+  // The service still serves its 100 rps, so success stays 100/120. With p⁴ = 1/6 each request
+  // takes 0.8333 / (1 − p) = 2.308 attempts: 277 rps on the edge for no gain.
+  it("add load but no success against an overloaded service", () => {
+    const sim = simulate(one({ capacityRps: 100 }, { retries: 3 }, 120));
+    expect(sim.e2e.successRate).toBeCloseTo(100 / 120, 5);
+    expect(sim.edges["client->api"]!.rps).toBeCloseTo(277, 0);
   });
 });
 
