@@ -109,22 +109,19 @@ test("the Export menu works by keyboard", async ({ page, isMobile }) => {
   await expect(page.getByRole("button", { name: "Export" })).toBeFocused();
 });
 
-for (const scheme of ["light", "dark"] as const) {
-  test(`axe: Export menu open, ${scheme}`, async ({ page }) => {
-    await page.addInitScript((theme) => localStorage.setItem("archie.theme", theme), scheme);
-    await openThreeTier(page);
-    const more = page.getByRole("button", { name: "More actions" });
-    if (await more.isVisible()) await more.click();
-    else await page.getByRole("button", { name: "Export" }).click();
-    await expect(page.getByRole("menu")).toBeVisible();
-    const results = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-      .exclude(".react-flow__handle")
-      .analyze();
-    const blocking = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-    expect(blocking.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
-  });
-}
+test("axe: Export menu open", async ({ page }) => {
+  await openThreeTier(page);
+  const more = page.getByRole("button", { name: "More actions" });
+  if (await more.isVisible()) await more.click();
+  else await page.getByRole("button", { name: "Export" }).click();
+  await expect(page.getByRole("menu")).toBeVisible();
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+    .exclude(".react-flow__handle")
+    .analyze();
+  const blocking = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+  expect(blocking.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+});
 
 test("download all boards, then restore them as new boards", async ({ page }) => {
   await openThreeTier(page);

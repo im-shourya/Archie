@@ -81,21 +81,18 @@ test("the Add menu works by keyboard", async ({ page, isMobile }) => {
   await expect(page.getByTestId("node-cache")).toBeVisible();
 });
 
-for (const scheme of ["light", "dark"] as const) {
-  test(`axe: Add menu and the Connect form, ${scheme}`, async ({ page, isMobile }) => {
-    await page.addInitScript((theme) => localStorage.setItem("archie.theme", theme), scheme);
-    await emptyBoard(page);
-    await add(page, "Service");
-    await add(page, "Cache");
-    if (isMobile) await page.getByRole("button", { name: "Expand panel" }).click();
-    await expect(page.getByRole("form", { name: "Connect Cache" })).toBeVisible();
-    await page.getByRole("button", { name: /^Add/ }).click();
-    await expect(page.getByRole("menu", { name: "Add component" })).toBeVisible();
-    const results = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-      .exclude(".react-flow__handle")
-      .analyze();
-    const blocking = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-    expect(blocking.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
-  });
-}
+test("axe: Add menu and the Connect form", async ({ page, isMobile }) => {
+  await emptyBoard(page);
+  await add(page, "Service");
+  await add(page, "Cache");
+  if (isMobile) await page.getByRole("button", { name: "Expand panel" }).click();
+  await expect(page.getByRole("form", { name: "Connect Cache" })).toBeVisible();
+  await page.getByRole("button", { name: /^Add/ }).click();
+  await expect(page.getByRole("menu", { name: "Add component" })).toBeVisible();
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+    .exclude(".react-flow__handle")
+    .analyze();
+  const blocking = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+  expect(blocking.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+});

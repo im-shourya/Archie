@@ -22,20 +22,6 @@
   scroll-margin-top: 108px;
 }
 
-:root[data-theme="dark"] .section {
-  --collage-paper: #cdd5ee;
-  --collage-ink: #0e1530;
-  --collage-line: #e3e8f8;
-  --collage-shade: rgb(2 5 20 / 0.4);
-  --collage-rim: rgb(227 232 248 / 0.16);
-  --collage-drop: 0 1px 2px rgb(2 5 20 / 0.4), 0 10px 18px -4px rgb(2 5 20 / 0.4),
-    0 28px 44px -12px rgb(2 5 20 / 0.55);
-  --face-1: url("/home/templates/sky-dark.webp");
-  --face-2: url("/home/templates/butter-dark.webp");
-  --face-3: url("/home/templates/green-dark.webp");
-  --face-4: url("/home/templates/page-dark.webp");
-}
-
 .heading {
   margin: 0;
   font-family: var(--font-serif);
@@ -137,7 +123,6 @@
   stroke-width: 2;
 }
 
-/* The butter and white sheets stay light enough at night for dark ink. */
 .card:nth-child(2),
 .card:nth-child(4) {
   --collage-line: var(--collage-ink);

@@ -6,7 +6,6 @@ import "@xyflow/react/dist/style.css";
 import { Pause, Play } from "@phosphor-icons/react/dist/ssr";
 import type { Graph, SimResult, Spof } from "@archie/simulator";
 import { opMessage } from "@/lib/format";
-import { useTheme } from "@/lib/useTheme";
 import { useBoardStore } from "../store/board.store";
 import { ArchNodeCard, type ArchFlowNode } from "./ArchNodeCard";
 import { TrafficEdge, type TrafficFlowEdge } from "./TrafficEdge";
@@ -75,7 +74,6 @@ export function Canvas({
   const apply = useBoardStore((s) => s.apply);
   const notify = useBoardStore((s) => s.notify);
   const fit = useFit();
-  const theme = useTheme();
   const wrapper = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
@@ -172,7 +170,6 @@ export function Canvas({
       }}
       connectionRadius={28}
       edgesFocusable={!readOnly}
-      colorMode={theme}
       minZoom={0.2}
       maxZoom={2}
       proOptions={{ hideAttribution: true }}

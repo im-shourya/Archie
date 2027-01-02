@@ -18,7 +18,7 @@ export const SITE = {
     "voice",
     "Wispr Flow",
   ],
-  colors: { background: "#fcf9f7", ink: "#030302", primary: "#2458b8", darkBackground: "#0e1530" },
+  colors: { background: "#fcf9f7", ink: "#030302", primary: "#2458b8" },
 } as const;
 
 /** Absolute base URL for metadata. Set NEXT_PUBLIC_SITE_URL in production. */

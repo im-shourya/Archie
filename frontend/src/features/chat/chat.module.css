@@ -12,13 +12,6 @@
   --collage-pen: #2450b8;
 }
 
-:global(:root[data-theme="dark"]) .chat {
-  --collage-paper: #1a2449;
-  --collage-rule: #38447a;
-  --collage-marker: #625c49;
-  --collage-pen: #a9c1ff;
-}
-
 .head {
   display: flex;
   align-items: center;
@@ -169,12 +162,6 @@
 .turn[data-role="user"] .bubble {
   border-radius: 13px 3px 11px 5px;
   background-color: var(--collage-sky);
-}
-
-/* On dark paper the raw grain reads as speckle behind small text. */
-:global(:root[data-theme="dark"]) .bubble,
-:global(:root[data-theme="dark"]) .empty {
-  background-blend-mode: soft-light;
 }
 
 .bubble p,

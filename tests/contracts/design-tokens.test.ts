@@ -4,7 +4,7 @@ import { describe, expect, it } from "vitest";
 
 /**
  * Design-system contract (docs/06 · Design system, ADR-015). Colours live as tokens in
- * globals.css; component stylesheets only reference them, so dark mode and contrast stay
+ * globals.css; component stylesheets only reference them, so contrast stays
  * correct by construction.
  */
 

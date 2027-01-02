@@ -89,11 +89,6 @@
   font-family: "Schibsted Grotesk", "Source Serif 4", var(--font-sans);
 }
 
-:global(:root[data-theme="dark"]) .checks {
-  --collage-paper: #1a2449;
-  --collage-rule: #34406e;
-}
-
 .checksHead {
   display: flex;
   flex-wrap: wrap;

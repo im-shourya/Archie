@@ -18,17 +18,6 @@
   padding: clamp(48px, 7vw, 88px) 20px clamp(64px, 10vw, 120px);
 }
 
-:global(:root[data-theme="dark"]) .main {
-  --collage-paper: #1c2650;
-  --collage-easy: #9ac9a2;
-  --collage-medium: #dfc778;
-  --collage-hard: #a7b6ef;
-  --collage-blend: soft-light;
-  --collage-drop: drop-shadow(0 1px 1px rgb(2 5 20 / 0.5)) drop-shadow(0 8px 14px rgb(2 5 20 / 0.4));
-  --collage-lift: drop-shadow(0 2px 2px rgb(2 5 20 / 0.5))
-    drop-shadow(0 18px 22px rgb(2 5 20 / 0.6));
-}
-
 .heading {
   margin: 0;
   font-family: var(--font-serif);

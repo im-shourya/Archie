@@ -17,7 +17,7 @@ function Outline() {
 }
 
 /**
- * The home hero: a sky with torn sheets of paper (public/home/paper-*.webp, chosen per theme in
+ * The home hero: a sky with torn sheets of paper (public/home/paper-*.webp, chosen in
  * home.module.css).
  */
 export function Hero() {

@@ -48,8 +48,7 @@ export function StepsSection() {
       <p className={styles.lede}>Three sentences, out loud, from an empty board to a failure you can explain.</p>
       <svg aria-hidden="true" width="0" height="0" className={styles.defs}>
         <symbol id="steps-slip" viewBox="0 0 132 92">
-          <image className={styles.day} href="/home/steps/slip-light.webp" width="132" height="92" />
-          <image className={styles.night} href="/home/steps/slip-dark.webp" width="132" height="92" />
+          <image href="/home/steps/slip-light.webp" width="132" height="92" />
         </symbol>
       </svg>
       <ol className={styles.pile}>

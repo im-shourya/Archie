@@ -58,15 +58,12 @@ test("Play steps through to the end, and Exit returns to the board", async ({ pa
   await expect(page.getByRole("textbox", { name: "Board name" })).toBeVisible();
 });
 
-for (const scheme of ["light", "dark"] as const) {
-  test(`axe: replay, ${scheme}`, async ({ page, isMobile }) => {
-    await page.addInitScript((theme) => localStorage.setItem("archie.theme", theme), scheme);
-    await recordSession(page, isMobile);
-    const results = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-      .exclude(".react-flow__handle")
-      .analyze();
-    const blocking = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-    expect(blocking.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
-  });
-}
+test("axe: replay", async ({ page, isMobile }) => {
+  await recordSession(page, isMobile);
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+    .exclude(".react-flow__handle")
+    .analyze();
+  const blocking = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+  expect(blocking.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+});

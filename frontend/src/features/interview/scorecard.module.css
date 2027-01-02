@@ -16,12 +16,6 @@
   overflow-wrap: break-word;
 }
 
-:global(:root[data-theme="dark"]) .paper {
-  --collage-paper: #1a2449;
-  --collage-rule: #34406e;
-  --collage-butter: #5b4a12;
-}
-
 .head {
   display: grid;
   gap: 14px;

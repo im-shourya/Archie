@@ -32,18 +32,6 @@
   --xy-background-color: transparent;
 }
 
-:root[data-theme="dark"] :is(.screen, .dock) {
-  --collage-ink: #f6f0e6;
-  --collage-sky: #2b4b86;
-  --collage-periwinkle: #414d8a;
-  --collage-butter: #625c49;
-  --collage-green: #2f5f57;
-  --collage-grey: #2b365f;
-  --collage-rim: rgb(227 232 248 / 0.14);
-  --collage-lift: 0 1px 2px rgb(2 5 20 / 0.4), 0 3px 6px -2px rgb(2 5 20 / 0.4);
-  --collage-sheet: 0 0 0 1px rgb(227 232 248 / 0.08), 0 18px 36px -14px rgb(2 5 20 / 0.6);
-}
-
 .topbar {
   position: relative;
   /* Above the phone sheet (5), or the ⋯ menu opens behind it. */
@@ -619,35 +607,6 @@
   --node-stroke-width: 1.5px;
 }
 
-:global(:root[data-theme="dark"]) .node {
-  --collage-front: #233f8c;
-  --collage-rim: rgb(227 232 248 / 0.2);
-  --collage-lift: 0 1px 2px rgb(2 5 20 / 0.5), 0 8px 16px -6px rgb(2 5 20 / 0.6);
-}
-
-:global(:root[data-theme="dark"]) .node[data-family="users"] {
-  --collage-back: #8f99bd;
-  --collage-front: #333e69;
-}
-
-:global(:root[data-theme="dark"]) .node[data-family="edge"] {
-  --collage-front: #4a3190;
-}
-
-:global(:root[data-theme="dark"]) .node[data-family="data"] {
-  --collage-front: #14553f;
-}
-
-:global(:root[data-theme="dark"]) .node[data-family="async"] {
-  --collage-back: #f5cc2e;
-  --collage-front: #5a4a0e;
-}
-
-:global(:root[data-theme="dark"]) .node[data-family="outside"] {
-  --collage-back: #7c88b4;
-  --collage-front: #1e294f;
-}
-
 .back,
 .flap,
 .sheet1,
@@ -848,10 +807,6 @@
   --node-front: color-mix(in srgb, var(--state) 9%, var(--color-surface));
 }
 
-:global(:root[data-theme="dark"]) .node[data-sim="saturated"] {
-  --node-front: color-mix(in srgb, var(--state) 16%, var(--color-surface));
-}
-
 .node:is([data-sim="warm"], [data-sim="hot"], [data-sim="saturated"]) .stateWord {
   padding: 3px 6px;
   border-radius: 6px;
@@ -865,7 +820,7 @@
 }
 
 /* Down: greyed with tokens, not opacity, so the label and numbers keep AA contrast. */
-/* :root only lifts it over the dark family colours. */
+/* :root only lifts it over the family colours. */
 :global(:root) .node[data-sim="down"][data-family] {
   --collage-back: var(--color-border-strong);
   --collage-front: var(--color-surface-sunken);
