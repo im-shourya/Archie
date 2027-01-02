@@ -95,6 +95,8 @@ interface BoardState {
   consumeChatSubmit(): void;
   /** Interview and challenge boards: replace the saved progress (transcript, scorecard, hints). */
   setInterview(interview: unknown): void;
+  /** Save a design to compare later edits against, or null to stop. Not an undo step. */
+  setCompareTo(graph: Graph | null): void;
   /**
    * Set by the top bar's Finish button and consumed by the Interview panel, which opens its
    * confirm dialog. A flag rather than an event: the panel may mount after the click (lazy, tab switch).
@@ -330,6 +332,15 @@ export const useBoardStore = create<BoardState>()((set, get) => {
       const { board } = get();
       if (!board) return;
       const next = { ...board, interview, updatedAt: Date.now() };
+      set({ board: next });
+      scheduleSave(next);
+    },
+
+    setCompareTo(graph) {
+      const { board } = get();
+      if (!board) return;
+      const { compareTo: _old, ...rest } = board;
+      const next: Board = { ...rest, ...(graph ? { compareTo: graph } : {}), updatedAt: Date.now() };
       set({ board: next });
       scheduleSave(next);
     },
