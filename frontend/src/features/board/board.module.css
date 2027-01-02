@@ -940,7 +940,8 @@
   cursor: pointer;
 }
 
-.tab[data-tab="interview"] { --tile: var(--collage-grey); }
+.tab[data-tab="interview"],
+.tab[data-tab="challenge"] { --tile: var(--collage-grey); }
 .tab[data-tab="metrics"] { --tile: var(--collage-sky); }
 .tab[data-tab="inspector"] { --tile: var(--collage-periwinkle); }
 .tab[data-tab="history"] { --tile: var(--collage-butter); }

@@ -93,7 +93,7 @@ export function SloChecklist({
   pending,
   icons = ICON,
 }: {
-  checks: readonly SloCheck[];
+  checks: readonly (Omit<SloCheck, "id"> & { id: string })[];
   pending: boolean;
   icons?: Record<keyof typeof ICON, React.ElementType>;
 }) {

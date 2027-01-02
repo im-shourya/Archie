@@ -174,6 +174,11 @@
   font-size: 13px;
 }
 
+.done a {
+  color: var(--color-primary);
+  text-underline-offset: 3px;
+}
+
 .turn {
   display: grid;
   gap: 8px;
@@ -208,10 +213,16 @@
   color: var(--color-text-muted);
 }
 
+/* Takes no room in the grid until it has something to say. */
+.status:empty {
+  margin-top: -26px;
+}
+
 .question {
   margin: 0;
   font-family: var(--font-serif);
   font-size: 19px;
+  font-weight: 400;
   line-height: 1.4;
 }
 
@@ -290,6 +301,19 @@
   color: var(--color-text-primary);
 }
 
+.linkButton {
+  min-height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-primary);
+  font: inherit;
+  font-size: 14px;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+  cursor: pointer;
+}
+
 .primary:disabled,
 .secondary:disabled {
   opacity: 0.5;
@@ -332,6 +356,7 @@
 }
 
 .answerInput:focus-visible,
+.linkButton:focus-visible,
 .disclosure:focus-visible,
 .chip:focus-visible,
 .primary:focus-visible,
@@ -425,6 +450,7 @@
 @media (max-width: 767px), (max-height: 500px) {
   .disclosure,
   .chip,
+  .linkButton,
   .primary,
   .secondary {
     min-height: 44px;

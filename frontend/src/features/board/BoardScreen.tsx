@@ -50,6 +50,10 @@ const InterviewPanel = dynamic(
   () => import("../interview/InterviewPanel").then((m) => m.InterviewPanel),
   { ssr: false },
 );
+const ChallengePanel = dynamic(
+  () => import("../challenge/ChallengePanel").then((m) => m.ChallengePanel),
+  { ssr: false },
+);
 import notFound from "@/features/notfound/notfound.module.css";
 import styles from "./board.module.css";
 
@@ -131,17 +135,19 @@ function EmptyBoard() {
   );
 }
 
-type PanelTab = "interview" | "metrics" | "chat" | "inspector" | "history";
+type PanelTab = "interview" | "challenge" | "metrics" | "chat" | "inspector" | "history";
 
 const TAB_LABEL: Record<PanelTab, string> = {
   interview: "Interview",
+  challenge: "Challenge",
   metrics: "Metrics",
   chat: "Chat",
   inspector: "Inspector",
   history: "History",
 };
 const DESIGN_TABS: PanelTab[] = ["metrics", "inspector", "history", "chat"];
-const INTERVIEW_TABS: PanelTab[] = ["interview", "metrics", "inspector", "history", "chat"];
+const INTERVIEW_TABS: PanelTab[] = ["interview", ...DESIGN_TABS];
+const CHALLENGE_TABS: PanelTab[] = ["challenge", ...DESIGN_TABS];
 
 function PanelTabs({
   tabs,
@@ -196,10 +202,12 @@ interface BoardProps {
   /** Interview mode: the problem and the board's interview state. */
   problem: Problem | null;
   interview: InterviewState | null;
+  /** Set on "fix this broken system" boards. */
+  challengeId: string | null;
 }
 
 /** Canvas + side panel; the simulation runs on every change. Interview boards use it even when empty. */
-function SimulatedBoard({ graph, tab, onTab, problem, interview }: BoardProps) {
+function SimulatedBoard({ graph, tab, onTab, problem, interview, challengeId }: BoardProps) {
   const { sim, baseline } = useSimulation(graph);
   const scan = useSpofScan(graph);
   const slo = useSloChecks(graph, problem);
@@ -256,7 +264,7 @@ function SimulatedBoard({ graph, tab, onTab, problem, interview }: BoardProps) {
   const body = (
     <>
       <PanelTabs
-        tabs={problem ? INTERVIEW_TABS : DESIGN_TABS}
+        tabs={problem ? INTERVIEW_TABS : challengeId ? CHALLENGE_TABS : DESIGN_TABS}
         tab={tab}
         onChange={(t) => {
           setReviewOpen(false);
@@ -279,6 +287,7 @@ function SimulatedBoard({ graph, tab, onTab, problem, interview }: BoardProps) {
                 pending={slo.pending}
               />
             )}
+            {tab === "challenge" && challengeId && <ChallengePanel id={challengeId} graph={graph} />}
             {tab === "metrics" && (
               <MetricsPanel graph={graph} sim={sim} baseline={baseline} scan={scan} onWorkload={setWorkload} />
             )}
@@ -340,6 +349,10 @@ function SimulatedBoard({ graph, tab, onTab, problem, interview }: BoardProps) {
                   · next: {slo.checks.find((c) => c.pass === false)?.label}
                 </>
               )
+            ) : challengeId ? (
+              <>
+                <strong>Challenge</strong> · success {percent(sim.e2e.successRate)}
+              </>
             ) : sim.bottleneck ? (
               <>
                 <strong>Bottleneck</strong> · {label(sim.bottleneck.id)} · ρ{" "}
@@ -502,12 +515,13 @@ export function BoardScreen({ id }: { id: string }) {
       ? (PROBLEMS[board.problemId as ProblemId] ?? null)
       : null;
   const interview = problem ? readInterview(board?.interview) : null;
-  // Interview boards open on the Interview tab.
+  const challengeId = board?.mode === "design" ? board.problemId : null;
+  // Interview and challenge boards open on their own tab.
   const boardId = board?.id;
-  const interviewMode = !!problem;
+  const firstTab = problem ? "interview" : challengeId ? "challenge" : "metrics";
   useEffect(() => {
-    if (boardId) setTab(interviewMode ? "interview" : "metrics");
-  }, [boardId, interviewMode]);
+    if (boardId) setTab(firstTab);
+  }, [boardId, firstTab]);
 
   if (status === "missing") {
     return (
@@ -553,7 +567,7 @@ export function BoardScreen({ id }: { id: string }) {
             <LogoMark size={20} />
             <span>Archie</span>
           </Link>
-          {problem && <span className={styles.modeTag}>Interview ·</span>}
+          {(problem || challengeId) && <span className={styles.modeTag}>{problem ? "Interview" : "Challenge"} ·</span>}
           <input
             ref={nameInput}
             key={board.name}
@@ -591,6 +605,7 @@ export function BoardScreen({ id }: { id: string }) {
               onTab={setTab}
               problem={problem}
               interview={interview}
+              challengeId={challengeId}
             />
           )}
         </main>

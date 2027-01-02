@@ -154,6 +154,18 @@ test.describe("every state", () => {
     await audit(page);
   });
 
+  test("challenge panel, before and after the guess", async ({ page, isMobile }) => {
+    await page.goto("/b/new?challenge=news-site");
+    await expect(page).toHaveURL(/\/b\/[0-9a-z]+$/);
+    if (isMobile) await page.getByRole("button", { name: "Expand panel" }).click();
+    await expect(page.getByTestId("challenge")).toBeVisible();
+    await audit(page);
+    await page.getByRole("button", { name: "Articles DB" }).click();
+    await page.getByRole("button", { name: /Show a hint/ }).click();
+    await expect(page.getByTestId("check-kept")).toBeVisible();
+    await audit(page);
+  });
+
   test("scorecard", async ({ page, isMobile }) => {
     test.skip(isMobile, "Finish is in the ⋯ menu on phones");
     await page.route("**/api/interview/score", (r) =>

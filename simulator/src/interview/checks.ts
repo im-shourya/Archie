@@ -2,7 +2,7 @@ import type { Graph } from "../graph";
 import { int, pct } from "../sim/format";
 import { simulate } from "../sim/simulate";
 import { spofScan } from "../sim/spof";
-import type { Problem, SloCheck } from "./types";
+import type { Requirements, SloCheck } from "./types";
 
 /**
  * SLO checks (FR-051, docs/34 Step 2). Pure and deterministic: the simulator decides pass/fail,
@@ -18,13 +18,16 @@ const fmtPct = (f: number) =>
 const fmtAvailability = (f: number) => `${String(Math.round(f * 100_000) / 1000)}%`;
 const usd = (n: number) => `$${int(n)}`;
 
+/** Anything with targets to check: an interview problem or a challenge. */
+type Target = { requirements: Requirements };
+
 /** The graph with the problem's peak workload applied. */
-export function atPeak(graph: Graph, problem: Problem): Graph {
+export function atPeak(graph: Graph, problem: Target): Graph {
   const { peakRps, readRatio } = problem.requirements;
   return { ...graph, workload: { rps: peakRps, readRatio, peakMultiplier: 1 } };
 }
 
-export function sloChecks(graph: Graph, problem: Problem): SloCheck[] {
+export function sloChecks(graph: Graph, problem: Target): SloCheck[] {
   const r = problem.requirements;
   const labels = {
     availability: `Success ≥ ${fmtAvailability(r.availability)} at peak`,
