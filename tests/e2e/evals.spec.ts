@@ -39,19 +39,16 @@ test("is linked from the home page footer", async ({ page }) => {
   await expect(page).toHaveURL(/\/evals$/);
 });
 
-for (const scheme of ["light", "dark"] as const) {
-  test(`axe: 0 serious/critical in ${scheme} mode`, async ({ page }) => {
-    await page.addInitScript((theme) => localStorage.setItem("archie.theme", theme), scheme);
-    await page.goto("/evals");
-    await expect(page.getByRole("heading", { name: "Evals", level: 1 })).toBeVisible();
-    const results = await new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-      .analyze();
-    const blocking = results.violations.filter(
-      (v) => v.impact === "serious" || v.impact === "critical",
-    );
-    expect(
-      blocking.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`),
-    ).toEqual([]);
-  });
-}
+test("axe: 0 serious/critical", async ({ page }) => {
+  await page.goto("/evals");
+  await expect(page.getByRole("heading", { name: "Evals", level: 1 })).toBeVisible();
+  const results = await new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+    .analyze();
+  const blocking = results.violations.filter(
+    (v) => v.impact === "serious" || v.impact === "critical",
+  );
+  expect(
+    blocking.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`),
+  ).toEqual([]);
+});

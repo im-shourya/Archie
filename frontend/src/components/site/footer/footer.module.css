@@ -12,13 +12,6 @@
   line-height: 1.55;
 }
 
-:global([data-theme="dark"]) .footer {
-  --collage-pen: #f3ecdf;
-  --collage-marker: #9fc0ff;
-  --collage-box: #26315f;
-  --collage-lamp: #f2cf6b;
-}
-
 .top,
 .legalBar {
   width: 100%;
@@ -113,14 +106,6 @@
   inset: auto 0 0;
   aspect-ratio: 1800 / 210;
   background: url("/home/closing/strip-light.webp") center / 100% 100% no-repeat;
-}
-
-:global([data-theme="dark"]) .word {
-  background-image: url("/home/closing/word-dark.webp");
-}
-
-:global([data-theme="dark"]) .strip {
-  background-image: url("/home/closing/strip-dark.webp");
 }
 
 .pen {

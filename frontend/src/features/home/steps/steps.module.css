@@ -17,8 +17,6 @@
   --peri: url("/home/steps/peri-light.webp");
   --butter: url("/home/steps/butter-light.webp");
   --graph: url("/home/steps/graph-light.webp");
-  --day: inline;
-  --night: none;
   --stone: url("/home/steps/stone-light.webp");
   --green: url("/home/steps/green-light.webp");
   --sky: url("/home/steps/sky-light.webp");
@@ -26,26 +24,6 @@
   width: 100%;
   overflow-x: clip;
   padding: clamp(72px, 11vw, 150px) clamp(16px, 4vw, 40px);
-}
-
-:global(:root[data-theme="dark"]) .section {
-  --collage-peri: #44549f;
-  --collage-butter: #bfa871;
-  --collage-graph: #a7b1d3;
-  --collage-rule: rgb(97 112 77 / 0.16);
-  --collage-grid: rgb(92 107 158 / 0.3);
-  --collage-peri-ink: #f6f0e6;
-  --collage-red: #a3142a;
-  --collage-marker: #6377c4;
-  --collage-shade: rgb(3 5 15 / 0.45);
-  --peri: url("/home/steps/peri-dark.webp");
-  --butter: url("/home/steps/butter-dark.webp");
-  --graph: url("/home/steps/graph-dark.webp");
-  --day: none;
-  --night: inline;
-  --stone: url("/home/steps/stone-dark.webp");
-  --green: url("/home/steps/green-dark.webp");
-  --sky: url("/home/steps/sky-dark.webp");
 }
 
 .heading {
@@ -70,15 +48,6 @@
 
 .defs {
   position: absolute;
-}
-
-/* Inherited values, because selectors cannot see the theme from inside an SVG <use>. */
-.day {
-  display: var(--day);
-}
-
-.night {
-  display: var(--night);
 }
 
 .pile {

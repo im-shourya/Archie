@@ -2,7 +2,6 @@ import Link from "next/link";
 import { Wordmark } from "@/components/brand/LogoMark";
 import { SITE } from "@/lib/site";
 import { SiteMenu } from "./SiteMenu";
-import { ThemeSwitch } from "./ThemeSwitch";
 import styles from "./site.module.css";
 
 /*
@@ -67,7 +66,6 @@ export function SiteHeader({ current }: { current?: string }) {
           ))}
         </nav>
         <div className={styles.account}>
-          <ThemeSwitch />
           <Link href="/b/new?template=three-tier" className={styles.cta}>
             Try the demo
           </Link>

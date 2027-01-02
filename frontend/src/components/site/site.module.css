@@ -160,7 +160,6 @@
   background: var(--color-primary-hover);
 }
 
-.theme,
 .menu summary {
   display: inline-flex;
   align-items: center;
@@ -175,19 +174,8 @@
   cursor: pointer;
 }
 
-.theme:focus-visible,
 .menu summary:focus-visible {
   outline-offset: -5px;
-}
-
-/* The icon shows the theme you are in. */
-.theme svg:last-child,
-:global(:root[data-theme="dark"]) .theme svg:first-child {
-  display: none;
-}
-
-:global(:root[data-theme="dark"]) .theme svg:last-child {
-  display: block;
 }
 
 /* Phones: the links move into a sheet under the pill. */

@@ -93,7 +93,7 @@ interface BoardState {
   chatSubmit: { id: number; text: string } | null;
   submitFromChat(text: string): void;
   consumeChatSubmit(): void;
-  /** Interview mode: replace the board's interview state (transcript, scorecard) and save it. */
+  /** Interview and challenge boards: replace the saved progress (transcript, scorecard, hints). */
   setInterview(interview: unknown): void;
   /**
    * Set by the top bar's Finish button and consumed by the Interview panel, which opens its

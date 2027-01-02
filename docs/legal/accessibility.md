@@ -6,8 +6,8 @@ Archie is meant to be usable by voice, keyboard, mouse and touch, with or withou
 
 ## How we check
 
-- **Automated audits on every change.** Every pull request runs axe against the home page, boards (with and without failures), the Inspector, interview mode, the scorecard, design review, share links, exports, replay and the evals page, in light and dark themes and at desktop and phone sizes. The required result is zero serious or critical issues.
-- **Contrast is computed, not eyeballed.** Every text colour meets 4.5:1 against every background it appears on, in both themes.
+- **Automated audits on every change.** Every pull request runs axe against the home page, boards (with and without failures), the Inspector, interview mode, the scorecard, design review, share links, exports, replay and the evals page, at desktop and phone sizes. The required result is zero serious or critical issues.
+- **Contrast is computed, not eyeballed.** Every text colour meets 4.5:1 against every background it appears on.
 - **Keyboard journeys are tested:** from the command bar to the canvas, into the Inspector, editing a value and back, without a mouse.
 
 ## What works

@@ -34,14 +34,11 @@ test("the home footer links to the legal pages", async ({ page }) => {
   await expect(page.getByText(/There are no accounts, no cookies, no analytics and no tracking/)).toBeVisible();
 });
 
-for (const scheme of ["light", "dark"] as const) {
-  test(`axe: legal pages, ${scheme}`, async ({ page }) => {
-    await page.addInitScript((theme) => localStorage.setItem("archie.theme", theme), scheme);
-    for (const [path] of PAGES) {
-      await page.goto(path);
-      const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
-      const blocking = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-      expect(blocking.map((v) => `${path} ${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
-    }
-  });
-}
+test("axe: legal pages", async ({ page }) => {
+  for (const [path] of PAGES) {
+    await page.goto(path);
+    const results = await new AxeBuilder({ page }).withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"]).analyze();
+    const blocking = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+    expect(blocking.map((v) => `${path} ${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+  }
+});

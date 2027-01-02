@@ -16,5 +16,5 @@ export function useSloChecks(
   return { checks, pending: deferred !== graph };
 }
 
-export const passing = (checks: readonly SloCheck[]) =>
+export const passing = (checks: readonly Pick<SloCheck, "pass">[]) =>
   checks.filter((c) => c.pass !== false).length;

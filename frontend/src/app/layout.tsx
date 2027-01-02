@@ -2,7 +2,6 @@ import type { Metadata, Viewport } from "next";
 import { Geist_Mono, Schibsted_Grotesk, Source_Serif_4 } from "next/font/google";
 import type { ReactNode } from "react";
 import { SITE, siteUrl } from "@/lib/site";
-import { THEME_SCRIPT } from "@/lib/theme";
 import "./globals.css";
 
 // Self-hosted by next/font, no Google request. The serif has a true italic and an optical size axis
@@ -57,12 +56,8 @@ export const viewport: Viewport = {
 
 export default function RootLayout({ children }: { children: ReactNode }) {
   return (
-    // The theme script may set data-theme before React hydrates.
-    <html lang="en" className={`${sans.variable} ${serif.variable} ${mono.variable}`} suppressHydrationWarning>
-      <body>
-        <script dangerouslySetInnerHTML={{ __html: THEME_SCRIPT }} />
-        {children}
-      </body>
+    <html lang="en" className={`${sans.variable} ${serif.variable} ${mono.variable}`}>
+      <body>{children}</body>
     </html>
   );
 }

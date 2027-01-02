@@ -67,6 +67,37 @@ export async function createInterviewBoard(problemId: ProblemId): Promise<string
 }
 
 /**
+ * Create a challenge board: a broken design to fix. A design board that carries the challenge id,
+ * so nothing about stored boards changes. Null when there is no such challenge.
+ */
+export async function createChallengeBoard(id: string): Promise<string | null> {
+  const { CHALLENGES, isChallengeId } = await import("@archie/simulator/challenges");
+  if (!isChallengeId(id)) return null;
+  const { title, start, requirements, predict } = CHALLENGES[id];
+  // With a question to answer first, the board starts quiet so its colours don't give it away.
+  const rps = requirements.peakRps * (predict ? 0.1 : 1);
+  const ops: Op[] = [...start, { type: "setWorkload", rps, readRatio: requirements.readRatio, peakMultiplier: 1 }];
+  const result = applyBatch(emptyGraph(), ops);
+  if (!result.ok) throw new Error(result.errors[0]?.message ?? "could not build the challenge");
+  const repo = await getRepository();
+  const now = Date.now();
+  const board: Board = {
+    id: newId(),
+    name: title,
+    schemaVersion: BOARD_SCHEMA_VERSION,
+    graph: result.graph,
+    mode: "design",
+    problemId: id,
+    interview: null,
+    createdAt: now,
+    updatedAt: now,
+  };
+  await repo.saveBoard(board);
+  await repo.appendEvent(board.id, { id: newId(), at: now, utterance: null, source: "template", ops, versionAfter: result.graph.version });
+  return board.id;
+}
+
+/**
  * Save a copy of someone else's design as a new board: Duplicate on a shared link (FR-042) and
  * Open file (JSON import). The graph is rebuilt from ops so History and replay start from them.
  */

@@ -30,28 +30,25 @@ test("slow, fail and cut, then clear everything", async ({ page, isMobile }) => 
   await expect(page.locator(".react-flow").getByText("✕ Cut")).toHaveCount(0);
 });
 
-for (const scheme of ["light", "dark"] as const) {
-  test(`axe: chaos panel with faults, ${scheme}`, async ({ page, isMobile }) => {
-    await page.addInitScript((theme) => localStorage.setItem("archie.theme", theme), scheme);
-    await openChaos(page, isMobile);
-    await page.getByRole("button", { name: "Cut connection" }).click();
-    await page.getByRole("button", { name: /^Kill / }).click();
-    // The half-open sheet clips the form; audit it fully shown.
-    if (isMobile) {
-      await page.getByRole("button", { name: "Expand panel" }).click();
-      await page.waitForTimeout(500); // the sheet's slide
-      await page.getByRole("heading", { name: "Chaos" }).scrollIntoViewIfNeeded();
-    }
-    const axe = new AxeBuilder({ page })
-      .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
-      .exclude(".react-flow__handle");
-    // The fully open sheet covers the canvas and its controls on purpose.
-    if (isMobile) axe.exclude(".react-flow__controls");
-    const results = await axe.analyze();
-    const blocking = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
-    expect(blocking.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
-  });
-}
+test("axe: chaos panel with faults", async ({ page, isMobile }) => {
+  await openChaos(page, isMobile);
+  await page.getByRole("button", { name: "Cut connection" }).click();
+  await page.getByRole("button", { name: /^Kill / }).click();
+  // The half-open sheet clips the form; audit it fully shown.
+  if (isMobile) {
+    await page.getByRole("button", { name: "Expand panel" }).click();
+    await page.waitForTimeout(500); // the sheet's slide
+    await page.getByRole("heading", { name: "Chaos" }).scrollIntoViewIfNeeded();
+  }
+  const axe = new AxeBuilder({ page })
+    .withTags(["wcag2a", "wcag2aa", "wcag21aa", "wcag22aa"])
+    .exclude(".react-flow__handle");
+  // The fully open sheet covers the canvas and its controls on purpose.
+  if (isMobile) axe.exclude(".react-flow__controls");
+  const results = await axe.analyze();
+  const blocking = results.violations.filter((v) => v.impact === "serious" || v.impact === "critical");
+  expect(blocking.map((v) => `${v.id}: ${v.nodes.map((n) => n.target.join(" ")).join(", ")}`)).toEqual([]);
+});
 
 test("assign zones in the Inspector, then kill one", async ({ page, isMobile }) => {
   await openChaos(page, isMobile);

@@ -57,11 +57,6 @@
   overflow-wrap: break-word;
 }
 
-:global(:root[data-theme="dark"]) .card {
-  --collage-paper: #1a2449;
-  --collage-rule: #34406e;
-}
-
 .card[data-severity="high"] {
   --tone: var(--color-state-saturated);
 }

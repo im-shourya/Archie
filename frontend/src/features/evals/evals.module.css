@@ -58,10 +58,6 @@
   text-align: center;
 }
 
-:global(:root[data-theme="dark"]) .main .tiles {
-  --collage-text: #f6f3ee;
-}
-
 .section {
   margin-top: 88px;
 }
@@ -158,11 +154,6 @@
   background-color: var(--collage-dev);
   clip-path: polygon(0 0, 35% 1px, 68% 0, calc(100% - 1px) 0, 100% 28%, calc(100% - 4px) 55%, calc(100% - 1px) 78%,
     calc(100% - 3px) 100%, 52% calc(100% - 1px), 18% 100%, 0 calc(100% - 1px), 2px 40%);
-}
-
-:global(:root[data-theme="dark"]) .panel {
-  --collage-dev: #bfa871;
-  --collage-test: #8294d8;
 }
 
 /* printed tables: rules, no boxes */

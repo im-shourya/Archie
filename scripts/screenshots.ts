@@ -1,7 +1,7 @@
 /**
  * Visual QA sweep (docs/33 Step 8, docs/34 Step 10). Captures Home, the board, the Inspector,
- * the AI panels, interview mode, the scorecard, review, share, export and replay at 360, 768, 1280 and 1440 px in light
- * and dark, and refreshes the README images in docs/assets. AI routes are mocked: no quota used. Run against a running app (production build recommended):
+ * the AI panels, interview mode, the scorecard, review, share, export and replay at 360, 768, 1280 and 1440 px,
+ * and refreshes the README images in docs/assets. AI routes are mocked: no quota used. Run against a running app (production build recommended):
  *
  *   npm run build && npm start -- -p 3200
  *   npx tsx scripts/screenshots.ts --base http://localhost:3200 [--out <dir>] [--readme]
@@ -117,39 +117,36 @@ async function mockInterview(page: Page) {
 async function main() {
   mkdirSync(out, { recursive: true });
   const browser = await chromium.launch();
-  for (const scheme of ["light", "dark"] as const) {
-    for (const width of WIDTHS) {
-      const context = await browser.newContext({
-        viewport: { width, height: HEIGHT[width]! },
-        deviceScaleFactor: 2,
-        hasTouch: width < 768,
-        isMobile: width < 768,
-      });
-      await context.addInitScript((theme) => localStorage.setItem("archie.theme", theme), scheme);
-      const page = await context.newPage();
-      const shot = (name: string) =>
-        page.screenshot({ path: join(out, `${name}-${width}-${scheme}.png`) });
+  for (const width of WIDTHS) {
+    const context = await browser.newContext({
+      viewport: { width, height: HEIGHT[width]! },
+      deviceScaleFactor: 2,
+      hasTouch: width < 768,
+      isMobile: width < 768,
+    });
+    const page = await context.newPage();
+    const shot = (name: string) =>
+      page.screenshot({ path: join(out, `${name}-${width}.png`) });
 
-      await page.goto(base);
-      await page.waitForLoadState("networkidle");
-      await shot("home");
+    await page.goto(base);
+    await page.waitForLoadState("networkidle");
+    await shot("home");
 
-      await openThreeTier(page);
-      await shot("board");
+    await openThreeTier(page);
+    await shot("board");
 
-      await page.getByTestId("node-api").click();
-      await page.waitForTimeout(400);
-      await shot("inspector");
+    await page.getByTestId("node-api").click();
+    await page.waitForTimeout(400);
+    await shot("inspector");
 
-      await mockAnswer(page);
-      await page.keyboard.press("Escape");
-      const bar = page.getByRole("textbox", { name: "Command" });
-      await bar.fill("why is the board slow");
-      await bar.press("Enter");
-      await page.getByText("Postgres (primary) is the bottleneck").waitFor();
-      await shot("answer");
-      await context.close();
-    }
+    await mockAnswer(page);
+    await page.keyboard.press("Escape");
+    const bar = page.getByRole("textbox", { name: "Command" });
+    await bar.fill("why is the board slow");
+    await bar.press("Enter");
+    await page.getByText("Postgres (primary) is the bottleneck").waitFor();
+    await shot("answer");
+    await context.close();
   }
 
   if (readme) {

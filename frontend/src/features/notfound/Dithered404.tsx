@@ -1,7 +1,6 @@
 "use client";
 
 import { useEffect, useRef } from "react";
-import { onThemeChange } from "@/lib/theme";
 import styles from "./notfound.module.css";
 
 const FPS = 12;
@@ -169,7 +168,6 @@ export function Dithered404({ className = "" }: { className?: string }) {
       visible = entry!.isIntersecting;
       sync();
     });
-    const offTheme = onThemeChange(paint);
     document.addEventListener("visibilitychange", sync);
     still.addEventListener("change", sync);
 
@@ -190,7 +188,6 @@ export function Dithered404({ className = "" }: { className?: string }) {
       window.clearInterval(timer);
       resize.disconnect();
       seen.disconnect();
-      offTheme();
       document.removeEventListener("visibilitychange", sync);
       still.removeEventListener("change", sync);
     };

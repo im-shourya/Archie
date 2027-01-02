@@ -12,13 +12,6 @@
   box-shadow: var(--shadow-hero);
 }
 
-:global(:root[data-theme="dark"]) .sheet {
-  --collage-field: #22336b;
-  --collage-glyph: #b7c3ee;
-  --collage-digit: #ecd387;
-  --collage-ink: #0e1530;
-}
-
 .sheet::after {
   content: "";
   position: absolute;

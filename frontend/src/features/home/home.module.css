@@ -20,9 +20,8 @@
 }
 
 /*
- * The collage: its colours in one place, and one image per layer and theme. Only the --collage-*
- * declarations may hold raw colours (tests/contracts/design-tokens.test.ts). Custom properties
- * keep the other theme's images from being requested.
+ * The collage: its colours in one place, and one image per layer. Only the --collage-*
+ * declarations may hold raw colours (tests/contracts/design-tokens.test.ts).
  */
 .hero {
   --collage-sky: linear-gradient(in oklab, #92ceec, #d3eefa);
@@ -38,22 +37,6 @@
   --grey: url("/home/paper-grey-light.webp");
   --butter: url("/home/paper-butter-light.webp");
   --phone: url("/home/paper-phone-light.webp");
-}
-
-:global(:root[data-theme="dark"]) .hero {
-  --collage-sky: linear-gradient(in oklab, #121c3a, #2a3b74);
-  --collage-line: rgb(190 205 255 / 0.24);
-  --collage-frame: rgb(214 224 255 / 0.16);
-  --collage-drop: rgb(2 5 20 / 0.5);
-  --grain: 0.5;
-  --cloud-l: url("/home/paper-cloud-l-dark.webp");
-  --cloud-r: url("/home/paper-cloud-r-dark.webp");
-  --page: url("/home/paper-page-dark.webp");
-  --peri: url("/home/paper-peri-dark.webp");
-  --ink: url("/home/paper-ink-dark.webp");
-  --grey: url("/home/paper-grey-dark.webp");
-  --butter: url("/home/paper-butter-dark.webp");
-  --phone: url("/home/paper-phone-dark.webp");
 }
 
 /* The card starts 20px from the top, behind the floating header (32px down, 52px tall). */

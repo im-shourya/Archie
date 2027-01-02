@@ -6,7 +6,6 @@
   --collage-shade: rgb(26 41 77 / 0.18);
   --collage-fold: rgb(26 41 77 / 0.14);
   --collage-press: rgb(20 24 43 / 0.1);
-  /* The sheet stays pale in both themes, so the box colours do too. */
   --collage-users: #d8d3cc;
   --collage-edge: #cdb6f6;
   --collage-compute: #a9bdf2;
@@ -24,29 +23,6 @@
   padding: 96px 20px 0;
   text-align: center;
   color: var(--color-text-primary);
-}
-
-:global(:root[data-theme="dark"]) .section {
-  --collage-sheet: #cdd5ee;
-  --collage-shade: rgb(2 5 20 / 0.45);
-  --collage-fold: rgb(2 5 20 / 0.3);
-  --collage-press: rgb(246 240 230 / 0.16);
-  --face-peri: url("/home/numbers/accuracy-dark.webp");
-  --face-green: url("/home/templates/green-dark.webp");
-  --face-sky: url("/home/templates/sky-dark.webp");
-  /* Flat butter: its template art is ruled, and a rule would strike through the small text. */
-  --collage-butter: #bfa871;
-  --face-butter: linear-gradient(var(--collage-butter), var(--collage-butter));
-}
-
-/* Butter paper stays pale in the dark, so it keeps the dark ink. */
-:global(:root[data-theme="dark"]) .card {
-  --ink: var(--color-text-primary);
-}
-
-:global(:root[data-theme="dark"]) .card:nth-child(4n) {
-  --ink: var(--collage-ink);
-  --collage-press: rgb(20 24 43 / 0.12);
 }
 
 .heading {
