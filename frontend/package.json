@@ -16,7 +16,7 @@
     "@archie/evals": "0.1.0",
     "@archie/simulator": "0.1.0",
     "@phosphor-icons/react": "^2.1.10",
-    "@xyflow/react": "^12.12.0",
+    "@xyflow/react": "^13.1.0",
     "elkjs": "^0.12.0",
     "next": "^16.3.8",
     "react": "^19.3.0",
