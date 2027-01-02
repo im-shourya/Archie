@@ -34,6 +34,8 @@ export const BoardSchema = z.strictObject({
   interview: z.nullable(z.unknown()),
   /** Absent on boards saved before the chat panel (1.2.0). */
   chat: z.optional(z.array(ChatTurnSchema).check(z.maxLength(MAX_CHAT_TURNS))),
+  /** The design saved to compare against, if any. */
+  compareTo: z.optional(GraphSchema),
   createdAt: z.number().check(z.int()),
   updatedAt: z.number().check(z.int()),
 });

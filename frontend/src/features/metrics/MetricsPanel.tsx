@@ -10,6 +10,7 @@ const WorkloadControls = dynamic(() => import("./WorkloadControls").then((x) => 
 const RequestTrace = dynamic(() => import("./RequestTrace").then((x) => x.RequestTrace), { ssr: false });
 const AvailabilitySection = dynamic(() => import("./AvailabilitySection").then((x) => x.AvailabilitySection), { ssr: false });
 const FaultNotes = dynamic(() => import("./FaultNotes").then((x) => x.FaultNotes), { ssr: false });
+const CompareSection = dynamic(() => import("./CompareSection").then((x) => x.CompareSection), { ssr: false });
 const BreakingPoint = dynamic(() => import("./BreakingPoint").then((x) => x.BreakingPoint), { ssr: false });
 
 interface Props {
@@ -125,6 +126,9 @@ export function MetricsPanel({ graph, sim, baseline, scan, onWorkload }: Props) 
           </div>
         </div>
       </section>
+
+      {/* Saved with the board, so not on read-only ones. */}
+      {onWorkload && <CompareSection graph={graph} />}
 
       {(baseline || sim.breakers) && <FaultNotes graph={graph} sim={sim} baseline={baseline} />}
 

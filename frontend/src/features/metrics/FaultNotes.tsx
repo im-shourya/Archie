@@ -2,17 +2,10 @@
 
 import { faultSummary, type Graph, type SimResult } from "@archie/simulator";
 import { compact, ms, percent } from "@/lib/format";
+import { Delta } from "./Delta";
 import styles from "./metrics.module.css";
 
 const HOT = new Set(["hot", "saturated"]);
-
-function Delta({ before, after }: { before: string; after: string }) {
-  return (
-    <span className={styles.delta}>
-      {before} → <strong>{after}</strong>
-    </span>
-  );
-}
 
 /** What injected faults cost, and which circuit breakers are open. */
 export function FaultNotes({ graph, sim, baseline }: { graph: Graph; sim: SimResult; baseline: SimResult | null }) {

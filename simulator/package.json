@@ -10,6 +10,7 @@
     "./references": "./src/interview/references.ts",
     "./export": "./src/export/index.ts",
     "./challenges": "./src/challenges/index.ts",
+    "./compare": "./src/sim/compare.ts",
     "./breaking": "./src/sim/breaking.ts",
     "./trace": "./src/sim/trace.ts",
     "./availability": "./src/sim/availability.ts"

@@ -47,6 +47,12 @@ describe.each<[string, () => BoardRepository]>([
     expect(await repo.getBoard("missing")).toBeNull();
   });
 
+  it("round-trips a design saved to compare against", async () => {
+    const b = board({ compareTo: buildTemplate("chat") });
+    await repo.saveBoard(b);
+    expect(await repo.getBoard(b.id)).toEqual(b);
+  });
+
   it("round-trips a board's chat log, and loads boards saved before it", async () => {
     const chat = [
       { id: "t1", at: 1, role: "user" as const, text: "what's the bottleneck?" },
